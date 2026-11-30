@@ -9,6 +9,7 @@ description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — �
 Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 
 - `X` = `.specify/extensions/vibe` — 프로젝트에 설치된 vibe 확장(증명 도구). 없으면 `/vibe-setup` 안내하고 멈춤.
+- `P` = 이 플러그인 루트 (`${CLAUDE_PLUGIN_ROOT}`) — 예시 · 질문 같은 온보딩 문서를 읽을 때만 쓴다 (에이전트 · 문서에 넘기지 않는다).
 - `vibe.config.json` 이 없어도 `/vibe-setup` 안내하고 멈춤.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
@@ -26,6 +27,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
   7. 프로젝트 규칙상 사람 판단 · 같은 실패 2회
   8. **교정 순간** — 아래 «교정을 규칙으로»
 - 질문은 AskUserQuestion, 선택지 + 추천. 전문 용어 대신 사용자가 화면에서 보게 될 말로.
+- 헌법(프로젝트 원칙)이 비어 있으면 기능 하나에 **한 번만** 묻는다 (아래 «헌법»). 거절 · 침묵이면 이번 기능은 그대로 진행하고 다시 묻지 않는다.
 - 관문은 명시적 승인으로만 통과. 침묵 · 다른 이야기 · 에이전트 요약은 승인이 아니다.
 - 한 에이전트 호출에 Spec Kit 단계 하나만.
 - 커밋 · 푸시 · PR · 머지는 사용자가 말할 때만.
@@ -77,6 +79,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 순서 | 역할 | 할 일 |
 |---|---|---|
 | 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서 |
+| 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. 정하자면 `vibe-setup` «2-3. 헌법» 의 예시 · 질문 그대로 채운다 (아래 «헌법») |
 | 1 specify | judgment → 너 | Spec Kit specify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음). hook 이 SC 형식 확인 |
 | 2 clarify | judgment → 너 | 따로 한 번 더. 모호성 질문을 받아 네가 묻고, 답을 judge 가 반영 |
 | 2-G | 너 | spec 관문 |
@@ -87,6 +90,30 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement (증거 phase 의 drive TODO 포함). 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |
 | 6 보고 | judgment → 너 | judge 에 보고서 SC 표 의미 검토. 어긋남이 있으면 보여 주고 고칠지 묻는다 → 교정 순간 |
 | 7 ship | run → 너 | «됐다» → 아래 «출시» 순서. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
+
+## 헌법 (프로젝트 원칙)
+
+`.specify/memory/constitution.md` 가 비어 있으면(파일 없음 · `[PROJECT_NAME]` 처럼 대문자 플레이스홀더가 남음) plan · tasks 가 기준 없이 흔들린다. 그래서 **기능 하나에 한 번만** 묻는다. 비었는지 확인은 `vibe-setup` «2-3. 헌법» 의 grep 한 줄 그대로.
+
+묻는 문장은 이 한 줄로:
+
+```text
+[vibe NNN] 아직 프로젝트 헌법(원칙)이 비어 있어 — 지금 예시 보고 1분 만에 정할까, 이번엔 건너뛸까?
+```
+
+- **정하자** → `P/skills/vibe-setup/SKILL.md` 의 «2-3. 헌법» 그대로: 성격 예시(웹 · 앱 서비스 / 크리에이티브·전시·셰이더 / CLI·도구)를 먼저 보여 주고 4개 질문(핵심 가치 · 절대 금지선 · 기술·성능 기준 · 개정 방식)을 던진 뒤, `speckit-constitution` 절차로 채운다. 사용자에게 `/speckit-constitution` 을 치라고 하지 않는다. 끝 줄: `[vibe NNN] 헌법 ok — 원칙 n개 · v1.0.0`.
+- **건너뛰기** → 헌법 파일은 건드리지 않고 바로 1 specify 로. 다음 기능에서 다시 한 번 묻는다.
+- 채운 파일은 `.specify/memory/constitution.md` 하나다. 커밋은 사용자가 말할 때만 — 기능 PR 에 같이 실린다. «헌법만 먼저 main 에 넣을래» 면 프로젝트 루트에서 따로 커밋한다.
+
+## 헌법 개정
+
+«헌법 고치자 · 원칙 바꾸자 · 이 규칙 빼자» 는 기능 흐름과 별개로 처리한다. 0-G 를 다시 묻지 않는다.
+
+1. 판단은 judge 에게. 폴더는 **프로젝트 루트(기본 브랜치)** — 진행 중 worktree 안에서 고치면 이번 기능 PR 에 섞인다. worktree 안이면 «헌법은 루트에서 고친다» 고 한 줄 알린다.
+2. `speckit-constitution` 절차 그대로: resolve-template → 바뀌는 원칙만 반영 → 버전 증가 (원칙을 뒤집거나 없앰 MAJOR · 원칙 추가·확장 MINOR · 문구·오타 PATCH) → Ratified 는 그대로, Last Amended 는 오늘 → 맨 위 Sync Impact Report → 남은 플레이스홀더 0.
+3. 영향 파일 동기화: 옛 원칙 문구를 복사해 둔 곳(`.specify/templates/*` · `CLAUDE.md`/`AGENTS.md` · README 의 원칙 표)을 찾아 같이 고친다. 템플릿은 보통 런타임에 읽으므로 없으면 넘어간다.
+4. 진행 중 기능에 영향이 있으면 그 기능의 spec · plan 을 어떻게 할지 묻는다 («그대로 진행» / «plan 부터 다시»).
+5. 커밋은 사용자가 말할 때만. 메시지 제안 `docs: amend constitution to vX.Y.Z (…)`. 바뀐 버전 · 원칙을 한 줄로 보고.
 
 ## 출시 (ship)
 

@@ -1,6 +1,6 @@
 ---
 name: vibe-setup
-description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHub 레포 · 폴더 구조 · 서버/DB 설정을 묻고 vibe.config.json 을 쓴 뒤 끝까지 한 번 돌려 본다. "/vibe-setup", "vibe 세팅", "처음 설정" 에 쓴다. 다시 돌려도 기존 선택은 유지한다.
+description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHub 레포 · 폴더 구조 · 서버/DB 설정 · 헌법(프로젝트 원칙) 을 묻고 vibe.config.json 을 쓴 뒤 끝까지 한 번 돌려 본다. "/vibe-setup", "vibe 세팅", "헌법", "처음 설정" 에 쓴다. 다시 돌려도 기존 선택은 유지한다.
 ---
 
 # vibe-setup
@@ -43,6 +43,61 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 - 이 세션의 스킬 목록에 pstack 의 `correct` · `setup-pstack` 이 보이면 `[setup] pstack 감지 — 교정은 pstack correct 로` 한 줄.
 - 없으면 `[setup] pstack 없음 — 교정은 vibe 간이 절차로` 한 줄. 설치는 권하기만 한다.
+
+## 2-3. 헌법 (프로젝트 원칙)
+
+`.specify/memory/constitution.md` 는 이 프로젝트의 모든 기능이 따를 원칙이다. 비워 두면 매 기능마다 같은 것을 다시 정하고, 채워 두면 plan · tasks 가 그 기준으로 판단한다.
+어려운 문서가 아니다 — **예시 하나 고르고 네 가지만 답하면 1분**이다.
+
+**비었는지 본다**
+
+- 파일이 없거나, 아래 grep 이 «비어 있음» 이면 비어 있다: `[PROJECT_NAME]` · `[PRINCIPLE_1_NAME]` 같은 대문자 플레이스홀더가 남아 있다는 뜻.
+
+```bash
+f=.specify/memory/constitution.md
+if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있음"; else echo "채워짐"; fi
+```
+
+- 채워져 있으면 질문하지 않는다. «헌법은 그대로 — 원칙 n개» 한 줄만 남긴다.
+- 비어 있으면 **예시 표를 먼저 보여 준 뒤** 묻는다. 처음 듣는 사람은 무엇을 써야 하는지부터 막힌다.
+
+**예시 (질문 앞에 그대로 붙인다)**
+
+| 프로젝트 성격 | 원칙 예시 — 이름: 한 줄 |
+|---|---|
+| 웹 · 앱 서비스 | 사용자 먼저: 화면에 보이는 문구 · 상태를 먼저 정한다 · 작게 시작: 한 번에 한 기능 · 접근성: 키보드만으로 다 된다 · 필요한 것만: 지금 안 쓰는 건 안 넣는다 |
+| 크리에이티브 · 전시 · 셰이더 | 60fps 사수: 그 아래로 떨어지면 머지 안 함 · 첫 화면: 3초 안에 뜬다 · 한 곳에서: 셰이더 · 에셋은 한 폴더에서만 고친다 · 현장 안전: 네트워크 없이 돈다 |
+| CLI · 도구 | 한 가지 일만: 옵션을 늘리지 않는다 · 텍스트 입출력: stdin → stdout, 오류는 stderr · 되돌릴 수 있게: 덮어쓰기 전에 확인 · 가볍게: 의존성 0에 가깝게 |
+
+**묻는다** — AskUserQuestion, 두 번에 나눠 (한 번에 최대 4개).
+
+1라운드 — 프로젝트 성격 하나. 선택지 설명에 위 표의 예시 원칙을 한 줄로 붙인다.
+
+| 선택지 | 설명에 붙일 것 |
+|---|---|
+| 웹 · 앱 서비스 | «사용자 먼저 · 작게 시작 · 접근성 · 필요한 것만» 같은 원칙으로 채운다 |
+| 크리에이티브 · 전시 · 셰이더 | «60fps · 첫 화면 3초 · 한 곳에서 · 현장 안전» 같은 원칙으로 채운다 |
+| CLI · 도구 | «한 가지 일만 · 텍스트 입출력 · 되돌릴 수 있게 · 가볍게» 같은 원칙으로 채운다 |
+| 지금은 건너뛰기 (기능부터) | 헌법 없이 시작. 첫 기능을 만들 때 한 번 다시 묻는다 |
+
+2라운드 — 네 개 (사용자가 고른 성격의 예시를 각 선택지 설명에 넣는다, «예시 그대로» 를 추천으로).
+
+| 질문 | 선택지 |
+|---|---|
+| 핵심 가치 · 품질 원칙 | 예시 그대로 (추천) / 예시에서 몇 개만 / 내가 쓸게 |
+| 절대 금지선 (이건 깨면 안 된다) | 예시 그대로 / 내가 쓸게 — 예: 웹 «확인 없이 데이터 지우는 변경 금지», 전시 «프레임 떨어지는 셰이더 머지 금지», CLI «확인 없이 파일 덮어쓰기 금지» |
+| 기술 · 성능 기준 | 예시 그대로 / 숫자만 바꿔서 — 예: 웹 «LCP 2.5초 · 접근성 AA», 전시 «60fps · 첫 프레임 3초», CLI «시작 100ms · 의존성 0» |
+| 변경 · 개정 방식 | 말할 때만 (추천): 원칙 추가 = MINOR, 문구 수정 = PATCH, 원칙을 뒤집거나 없앰 = MAJOR + 사용자 승인 / 내가 정할게 |
+
+**채운다** — 답을 받으면 `speckit-constitution` 절차 그대로. 사용자에게 `/speckit-constitution` 을 치라고 하지 않는다 — Skill 로 부르거나 `.claude/skills/speckit-constitution/SKILL.md` 를 읽고 네가 한다.
+
+1. `.specify/scripts/bash/resolve-template.sh constitution-template --json` 로 활성 템플릿을 받는다. 실패하면 멈추고 오류를 보여 준다 (한 겹만으로 채우지 않는다).
+2. 답을 원칙 3~5개로 적는다: 이름 한 줄 + 선언문(MUST · SHOULD) + 이유 한 줄. 제목의 `[PROJECT_NAME]` 은 레포 · 프로젝트 이름으로. 성격에 맞는 섹션 2개(예: «기술 기준» · «작업 방식»)와 Governance(개정 절차 · 버전 규칙 · 준수 확인)도 채운다.
+3. 맨 위에 `<!-- Sync Impact Report -->` 주석 — 버전 1.0.0(첫 제정), Ratified · Last Amended 는 오늘(YYYY-MM-DD).
+4. `.specify/memory/constitution.md` 에 덮어쓴다. `.specify/templates/*` 는 건드리지 않는다.
+5. 남은 플레이스홀더 0 을 위 grep 으로 확인. 끝에 한 줄: `[setup] 헌법 ok — 원칙 n개 · v1.0.0`. 커밋은 사용자가 말할 때만, 메시지 제안 `docs: adopt project constitution v1.0.0`.
+
+**건너뛰면** — 파일을 만들지도 고치지도 않는다. `[setup] 헌법 건너뜀 — 첫 기능 만들 때 다시 물어봄` 한 줄. 묻지 않고 넘어가지 않는다(한 번은 물어야 채울 기회가 생긴다).
 
 ## 3. GitHub · 레포
 
@@ -110,8 +165,8 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 1. `node "P/extension/scripts/self-test.cjs"` — 임시 폴더에서 scaffold → TODO 상태 judge FAIL → 채운 뒤 judge PASS 를 확인하고 지운다.
 2. 서버가 설정돼 있으면 `node "P/extension/scripts/bootstrap.cjs" launch --number 999 --slug setup-check --no-worktree` → `doctor --number 999` → `cleanup --number 999`.
-
-3. 화면 증명을 쓰면 브라우저 하나를 실제로 띄워 본다 (drive 와 같은 `loadChromium().launch()` — 내장 chromium 이 없으면 chrome → msedge 로 스스로 바꾼다). 셋 다 없으면 `npx playwright install chromium` 안내.
+3. 헌법을 채웠으면 남은 플레이스홀더가 0 인지 같은 grep 으로 확인한다.
+4. 화면 증명을 쓰면 브라우저 하나를 실제로 띄워 본다 (drive 와 같은 `loadChromium().launch()` — 내장 chromium 이 없으면 chrome → msedge 로 스스로 바꾼다). 셋 다 없으면 `npx playwright install chromium` 안내.
 
 끝 줄 (확장을 이번에 새로 설치했으면 둘째 줄 필수):
 

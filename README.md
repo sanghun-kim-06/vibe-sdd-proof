@@ -24,12 +24,14 @@ Claude Code:
 ```
 
 도구 확인 · Spec Kit 설치 · GitHub 레포 · 폴더 · 서버/DB 를 묻고 `vibe.config.json` 을 쓴다.
+같이 프로젝트 **헌법(원칙)** 도 정한다 — 웹·앱 / 전시·셰이더 / CLI 성격별 예시와 쉬운 질문 4개로 1분. 건너뛰어도 되고, 비워 두면 첫 기능 때 한 번 다시 묻는다.
 막히면 `/vibe-doctor`.
 
 ## 쓰는 법
 
 «이런 기능 만들어줘» 라고 말하면 `vibe-feature` 가:
 
+0. 헌법(원칙)이 비어 있으면 성격별 예시 · 질문 4개로 한 번 묻는다 (건너뛰기 가능). «헌법 고치자» 면 `speckit-constitution` 절차로 버전을 올려 개정한다
 1. 기능 전용 worktree · DB · 포트를 잡고
 2. Spec Kit: specify → clarify(질문 있을 때만 멈춤) → plan → tasks → analyze → implement
 3. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
