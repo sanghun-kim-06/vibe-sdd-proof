@@ -1,0 +1,10 @@
+{
+  "worktreeRoot": "../wt-{NNN}",
+  "branch": "plan/{NNN}-{slug}",
+  "db": { "name": "app_{NNN}_test", "create": "", "migrate": "" },
+  "server": { "start": "", "healthz": "/healthz", "portBase": 8100, "forbiddenPorts": [] },
+  "specsDir": "specs",
+  "featuresDir": "verify/features",
+  "drivesDir": "verify/drives",
+  "evidenceDir": "verify-out"
+}
