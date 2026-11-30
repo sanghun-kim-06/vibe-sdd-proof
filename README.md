@@ -37,6 +37,35 @@ Claude Code:
 5. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
 6. «됐다» → PR, «머지해» → 머지
 
+## 역할별 모델
+
+`vibe-feature` 는 오케스트레이터만 하고, 단계는 역할 에이전트에 맡긴다.
+
+| 역할 | 에이전트 | 단계 | medium(기본) |
+|---|---|---|---|
+| judgment | `vibe-judge` | specify · clarify · plan · tasks · analyze · 의미 검토 | opus |
+| build | `vibe-builder` | implement · 테스트 · drive 채우기 | sonnet |
+| run | `vibe-runner` | bootstrap · scaffold · 테스트/증거 실행 · PR | haiku |
+
+**Claude Code** — 예산 `large`(opus/opus/sonnet) · `medium`(opus/sonnet/haiku) · `small`(sonnet/haiku/haiku).
+역할별 덮어쓰기는 `models.judgment|build|run` 에 `opus|sonnet|haiku|fable|inherit`.
+
+**Cursor** — `/vibe-setup` 이 그 세션에서 쓸 수 있는 모델 slug 를 감지해 `models.available` 에 적고,
+예산에 맞춰 역할마다 고른다 (GPT · Gemini · Composer · Claude 등 섞어도 됨). 감지 안 된 slug 는 쓰지 않는다. `inherit` · `auto` 허용.
+
+```json
+"models": {
+  "host": "cursor",
+  "budget": "medium",
+  "available": ["<감지된 slug>", "..."],
+  "judgment": "<가장 강한 추론 모델>",
+  "build": "<코드용 중간 모델>",
+  "run": "<싸고 빠른 모델>"
+}
+```
+
+현재값: `node tools/models.cjs --table`.
+
 ## 구성
 
 | 경로 | 내용 |
@@ -45,6 +74,8 @@ Claude Code:
 | `skills/vibe-setup/` | 온보딩 |
 | `skills/vibe-doctor/` | 환경 점검 |
 | `skills/vibe-feature/` | 기능 루프 오케스트레이터 |
+| `agents/` | 역할 에이전트 — vibe-judge · vibe-builder · vibe-runner |
+| `tools/models.cjs` | 역할 → 모델 해석 |
 | `tools/parse-spec-sc.cjs` | spec.md 에서 `**SC-###**` 와 `[N/A: 이유]` 읽기 |
 | `tools/drive-scaffold.cjs` | SC 마다 TODO check 가 든 drive · 레시피 뼈대 |
 | `tools/evidence-report.cjs` | drive 가 쓰는 캡처 · check · `result.json` · `index.html` |

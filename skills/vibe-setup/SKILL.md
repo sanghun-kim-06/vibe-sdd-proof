@@ -54,6 +54,28 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - 테스트 리포트: vitest `--reporter=json --outputFile=<testReports.vitest>`, pytest `pytest-json-report --json-report-file=<testReports.pytest>`
 - playwright 가 프로젝트에 없으면 `npm i -D playwright && npx playwright install chromium` 안내
 
+## 5-1. 모델
+
+`node "P/tools/models.cjs" --table` 로 현재값을 보여 준다.
+
+**(a) 호스트.** 지금 돌고 있는 곳으로 정한다 — Claude Code 면 `claude-code`, Cursor 면 `cursor`. `models.host` 에 적는다.
+
+**(b) 예산을 묻는다** (지금 값에 «현재» 표시):
+
+- `large — 판단 · 구현 최상급, 실행 중간`
+- `medium — 판단 최상급, 구현 중간, 실행 가벼운 모델` (기본)
+- `small — 판단 중간, 구현 · 실행 가벼운 모델`
+
+**(c) 역할에 모델을 붙인다.**
+
+- `claude-code`: 프리셋 그대로 — large `opus/opus/sonnet` · medium `opus/sonnet/haiku` · small `sonnet/haiku/haiku`. 값은 `opus|sonnet|haiku|fable|inherit`.
+- `cursor`: 서브에이전트(Task)에 넘길 수 있는 **모델 slug 를 이 세션에서 감지**한다. 그게 믿을 수 있는 출처다. Cursor 가 모델 목록 API · CLI 를 주면 그걸 우선. 감지가 안 되면 사용자에게 쓸 수 있는 slug 를 붙여 달라고 한다. **확인하지 않은 slug 는 절대 쓰지 않는다** (GPT · Gemini · Composer 등 이름을 추측해 적지 않는다).
+  - 감지 목록을 `models.available` 에 적는다.
+  - 예산에 맞춰 역할마다 하나씩 고른다: judgment = 가장 강한 추론 모델(높은 effort), build = 코드에 강한 중간 모델, run = 가장 싸고 빠른 모델. 벤더는 섞어도 된다.
+  - `inherit`(메인 채팅 모델) · `auto`(Cursor 자동) 는 언제든 쓸 수 있다.
+
+**(d) 표로 보여 주고 확인받는다.** 역할 / 모델 / 이유. 바꿀 역할이 있으면 감지된 목록 + `inherit` · `auto` 중에서 고르게 한다. 확정되면 `models.judgment|build|run` 에 적는다.
+
 ## 6. 쓰기
 
 - 프로젝트 루트 `vibe.config.json` (있으면 바뀐 키만 갱신)

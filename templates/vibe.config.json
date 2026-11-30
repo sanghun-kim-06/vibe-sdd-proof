@@ -28,6 +28,10 @@
     "env": {},
     "readyTimeoutSec": 60
   },
+  "models": {
+    "host": "claude-code",
+    "budget": "medium"
+  },
   "db": {
     "name": "",
     "create": "",
