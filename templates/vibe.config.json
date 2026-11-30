@@ -28,6 +28,9 @@
     "env": {},
     "readyTimeoutSec": 60
   },
+  "gates": {
+    "plan": true
+  },
   "models": {
     "host": "claude-code",
     "budget": "medium"

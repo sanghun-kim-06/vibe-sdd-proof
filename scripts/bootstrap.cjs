@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 기능 번호별 격리 환경: worktree · DB · 전용 포트 · 서버.
 //
+//   node scripts/bootstrap.cjs next                  (다음 기능 번호 NNN)
 //   node scripts/bootstrap.cjs launch  --number 10 --slug my-feature [--no-worktree]
 //   node scripts/bootstrap.cjs restart --number 10   (코드 바뀐 뒤 서버만 다시)
 //   node scripts/bootstrap.cjs status  --number 10
@@ -24,9 +25,35 @@ function arg(name, fallback) {
 }
 
 const cfg = loadConfig();
+
+/** 이미 쓰인 번호를 모두 피한 다음 번호: specs 폴더 · 브랜치 · worktree · 진행 중 상태 */
+function nextNumber() {
+  const used = new Set();
+  const take = (s) => {
+    const m = String(s).match(/(?:^|[/\\-])(\d{3})(?=-|\.json$|$)/);
+    if (m) used.add(parseInt(m[1], 10));
+  };
+  const specs = path.join(cfg.mainRoot, cfg.specsDir);
+  if (fs.existsSync(specs)) fs.readdirSync(specs).forEach(take);
+  const git = (args) => {
+    const r = spawnSync('git', args, { cwd: cfg.mainRoot, encoding: 'utf8' });
+    return r.status === 0 ? r.stdout.split('\n') : [];
+  };
+  git(['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes']).forEach(take);
+  git(['worktree', 'list', '--porcelain']).filter((l) => l.startsWith('worktree ')).forEach((l) => take(l.slice(9)));
+  if (fs.existsSync(cfg.stateDir)) fs.readdirSync(cfg.stateDir).forEach(take);
+  used.delete(999); // setup 점검용
+  return (used.size ? Math.max(...used) : 0) + 1;
+}
+
+if (cmd === 'next') {
+  console.log(String(nextNumber()).padStart(3, '0'));
+  process.exit(0);
+}
+
 const number = parseInt(arg('number', ''), 10);
 if (!['launch', 'restart', 'status', 'doctor', 'cleanup'].includes(cmd) || Number.isNaN(number)) {
-  console.error('사용: node scripts/bootstrap.cjs <launch|restart|status|doctor|cleanup> --number N [--slug name]');
+  console.error('사용: node scripts/bootstrap.cjs next | <launch|restart|status|doctor|cleanup> --number N [--slug name]');
   process.exit(2);
 }
 const NNN = String(number).padStart(3, '0');

@@ -11,9 +11,44 @@ description: 구어체 기능 요청을 받아 전용 worktree · DB · 포트 �
 
 ## 진행 규칙
 
-- 단계마다 «다음?» 묻지 않는다. 끝날 때 한 줄: `[vibe NNN] <단계> 완료 (<모델>) → <파일>`
-- 멈추는 때: clarify 질문 · 프로젝트 규칙상 사람 판단이 필요한 결정 · 같은 검증 2회 실패.
+- 관문이 아닌 단계는 «다음?» 묻지 않는다. 끝날 때 한 줄: `[vibe NNN] <단계> 완료 (<모델>) → <파일>`
+- 멈추는 때 (Spec Kit 이 사람에게 맡긴 지점과 같다):
+  1. specify 의 `[NEEDS CLARIFICATION]` 질문 (최대 3)
+  2. clarify 질문 (최대 5, 하나씩)
+  3. **spec 관문 — 필수, 끌 수 없음**
+  4. **plan 관문 — `gates.plan` (기본 켬)**
+  5. analyze 가 고칠 것을 내면 고칠지 여부
+  6. implement 전 체크리스트 미완 항목이 있으면 진행 여부
+  7. 프로젝트 규칙상 사람 판단이 필요한 결정 · 같은 검증 2회 실패
+- 관문은 사용자의 명시적 승인(«좋아» · «승인» 등)으로만 통과한다. 침묵 · 다른 이야기 · 에이전트 요약은 승인이 아니다.
+- 한 에이전트 호출에 Spec Kit 단계 하나만. specify 와 clarify 를 합치지 않는다.
 - 커밋 · 푸시 · PR · 머지는 사용자가 말할 때만.
+
+## 관문 출력
+
+spec 관문 (clarify 뒤):
+
+```text
+[vibe NNN] spec 확인 — specs/NNN-…/spec.md
+SC: 번호 · 문장 (전부)
+요구사항: FR 번호 · 한 줄 (전부)
+에이전트가 정한 가정: Assumptions 전부 — 사용자에게 보이는 동작에 영향이 있는 것은 ⚠
+아직 열린 것: 남은 [NEEDS CLARIFICATION] · analyze 예고
+승인하면 plan 으로. 고칠 곳이 있으면 말해 줘.
+```
+
+plan 관문 (plan 뒤, `gates.plan` 이 켜져 있을 때):
+
+```text
+[vibe NNN] plan 확인 — specs/NNN-…/plan.md
+만들/바꿀 파일 · 주요 기술 선택 · 데이터 · 외부 의존 추가 여부
+SC 증명 수단 표: SC / screen|test|na / 어떻게
+  ⚠ 문장이 «화면에 보인다» 인데 test 로 잡힌 SC 는 표시해서 보여 준다
+위험 · 되돌리기 어려운 것
+승인하면 tasks 로.
+```
+
+수정 요청이 오면 judge 에 그대로 넘겨 고치고, 같은 관문을 다시 보여 준다.
 
 ## 역할별 모델 (오케스트레이션)
 
@@ -41,12 +76,15 @@ description: 구어체 기능 요청을 받아 전용 worktree · DB · 포트 �
 
 | 순서 | 역할 | 할 일 |
 |---|---|---|
-| 0 Bootstrap | run | 다음 번호 NNN (`specs/` 의 최대 번호 + 1). `node "P/scripts/bootstrap.cjs" launch --number NNN --slug <slug>` → `worktree` · `base` 받기. 이후 모든 작업은 worktree 에서 |
-| 1 Specify | judgment | `speckit-specify` 를 따라 spec 작성. 번호는 NNN, 짧은 이름은 slug (Spec Kit 스크립트 `--number NNN --short-name <slug>`; 브랜치는 이미 있으니 새로 만들지 않음). SC 는 `- **SC-001**: …`. N/A 후보는 questions 로 |
-| 2 Clarify | judgment → 너 | `speckit-clarify` 로 질문 만들기 → 네가 사용자에게 묻기 → 답을 judge 에 넘겨 spec 반영. 질문 없으면 바로 다음 |
-| 3 Plan · Tasks | judgment | `speckit-plan` → `speckit-tasks`. Polish 에 «증거 블록» 필수 |
-| 4 Analyze | judgment | `speckit-analyze`. CRITICAL/HIGH 면 멈추고 사용자에게 |
-| 5 Implement | build (+run) | phase 마다 builder. 끝나면 run: `bootstrap.cjs restart --number NNN` → 테스트 JSON 리포트 → `drive-scaffold` (없으면) → builder 가 drive TODO 채움 → run: `run-proof` |
+| 0 Bootstrap | run | `node "P/scripts/bootstrap.cjs" next` 로 번호 NNN (specs · 브랜치 · worktree · 진행 중 상태를 모두 피함). `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 모든 작업은 worktree 에서 |
+| 1 Specify | judgment → 너 | `speckit-specify` 를 따라 spec 작성. 번호는 NNN, 짧은 이름은 slug (Spec Kit 스크립트 `--number NNN --short-name <slug>`; 브랜치는 이미 있으니 새로 만들지 않음). SC 는 `- **SC-001**: …`. `[NEEDS CLARIFICATION]` 은 questions 로 → 네가 묻고 → judge 가 반영 |
+| 2 Clarify | judgment → 너 | **따로 한 번 더** judge 에 `speckit-clarify` 의 모호성 스캔만 맡겨 질문 목록(최대 5, 선택지 포함)을 받는다. 네가 하나씩 묻고, 답을 모아 judge 가 spec 에 반영. 질문 0개여도 다음 관문은 거친다 |
+| 2-G spec 관문 | 너 | 위 «관문 출력». 승인 전엔 plan 으로 가지 않는다 |
+| 3 Plan | judgment | `speckit-plan`. 넘길 때 «증거 블록» 절을 그대로 붙인다 — plan 에 SC 증명 수단 표(SC / screen·test·na / 어떻게)를 넣고, 화면 증명은 하네스 drive(`drive-scaffold` 가 만드는 파일 · `ev.shot`)로만. 자체 drive · 고정 캡처 경로를 만들지 않게 |
+| 3-G plan 관문 | 너 | `gates.plan` 이 켜져 있으면 «관문 출력». 꺼져 있으면 한 줄 요약만 |
+| 3-T Tasks | judgment | `speckit-tasks`. Polish 에 «증거 블록» 필수 |
+| 4 Analyze | judgment → 너 | `speckit-analyze` (읽기만). 결과를 보여 주고, 고칠 것이 있으면 고칠지 묻는다. CRITICAL/HIGH 는 고치기 전 진행 금지. judge 가 스스로 메우지 않는다 |
+| 5 Implement | build (+run) | 체크리스트 미완이 있으면 먼저 진행 여부를 묻는다. phase 마다 builder. 끝나면 run: `bootstrap.cjs restart --number NNN` → 테스트 JSON 리포트 → `drive-scaffold` (없으면) → builder 가 drive TODO 채움 → run: `run-proof` |
 | 6 Report | judgment → 너 | judge 에 보고서 SC 표 의미 검토를 맡겨 (근거가 SC 문장을 재는지), 결과와 함께 아래 최종 출력 |
 | 7 Ship | run | «됐다» → 커밋(미커밋 시) · push · `gh pr create`. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` 과 worktree 정리 제안 |
 
