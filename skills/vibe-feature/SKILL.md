@@ -1,6 +1,6 @@
 ---
 name: vibe-feature
-description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — 중복·접점 확인 → 전용 worktree · 포트 → Spec Kit (specify → clarify → plan → tasks → analyze → implement, 맥락이 이어지는 앞단은 묶어서) → SC별 증명 보고서 → «됐다» 면 PR. 사람은 쉬운 질문과 확인에만 답한다. 지적을 받으면 다시 안 생기게 구조로 막을지 묻는다. "만들어줘", "이런 기능 가능?", "기능 추가", "바이브" 에 쓴다.
+description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — 중복·접점 확인(기능 목차 + 리서치 목차) → 전용 worktree · 포트 → Spec Kit (specify → clarify → plan → tasks → analyze → implement, 맥락이 이어지는 앞단은 묶어서) → SC별 증명 보고서 → «됐다» 면 PR. 사람은 쉬운 질문과 확인에만 답한다. 지적을 받으면 다시 안 생기게 구조로 막을지 묻는다. "만들어줘", "이런 기능 가능?", "기능 추가", "바이브" 에 쓴다. 조사만 필요하면 vibe-research.
 ---
 
 # vibe-feature — 입구
@@ -9,6 +9,7 @@ description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — �
 Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 
 - `X` = `.specify/extensions/vibe` — 프로젝트에 설치된 vibe 확장(증명 도구). 없으면 `/vibe-setup` 안내하고 멈춤.
+- `R` = `docs/research` — `vibe-research` 가 남긴 조사 문서 목차(`R/INDEX.md`)와 문서. 0-0 에서만 읽는다.
 - `P` = 이 플러그인 루트 (`${CLAUDE_PLUGIN_ROOT}`) — 예시 · 질문 같은 온보딩 문서를 읽을 때만 쓴다 (에이전트 · 문서에 넘기지 않는다).
 - `vibe.config.json` 이 없어도 `/vibe-setup` 안내하고 멈춤.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
@@ -38,14 +39,17 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 새 기능 번호를 잡기 전에 «이미 있는가» 부터 본다. 기존 코드가 쌓인 프로젝트에 얹으면 제일 비싼 실수가 같은 화면을 두 번 만드는 것이고, `0 준비`(`bootstrap.cjs launch`) 뒤에는 worktree · 브랜치 · DB · 포트가 이미 생겨 되돌리기가 번거롭다. 그래서 **`0 준비` 앞에서** 확인한다.
 
 1. **`specs/INDEX.md` 를 먼저 읽는다** (있으면). `NNN-slug: 한 줄 요약` 한 줄/기능이라 20개여도 20줄 — 컨텍스트를 거의 먹지 않는다.
+   - **`docs/research/INDEX.md` 도 같이 읽는다** (있으면). `YYYY-MM-DD-slug.md: 한 줄` 한 줄/리서치라 역시 거의 먹지 않는다. 인덱스 한 줄이 이번 요청과 닿을 때만 그 문서 하나를 열어 읽는다 (전부 읽지 않는다).
 2. 인덱스가 없거나, 인덱스만으로 «설치 전부터 있던 코드» · 이번 요청과 겹치는 곳을 지울 수 없으면 **일회용 `Explore` 서브에이전트 1회** (읽기 전용, 프로젝트 루트). 빈 프로젝트(`specs/` 도 소스도 없음)면 띄우지 않고 결과를 `새 기능` 으로 두고 바로 0 준비로.
    - 시킬 것: `specs/` 와 소스에서 이번 요청과 같은 일을 하는 기능 · 이번 요청이 붙을 자리를 찾아라.
    - 돌려받을 것: **`중복 여부 · 관련 파일 경로 · 2줄 요약` 만**. 코드 원문 · 검색 로그는 받지 않는다 (본진 컨텍스트에 남기지 않는다). 코드가 필요하면 받은 경로로 직접 읽는다.
 3. 겹치는 기능 · 접점이 있으면 **아무것도 만들기 전에** 묻는다 (AskUserQuestion):
    - «이미 있는 `NNN-slug` 를 고칠까 (추천)» → 그 기능의 worktree · 브랜치에서 spec 을 고치는 흐름. 새 번호 · 새 worktree 를 만들지 않는다.
    - «새 기능으로 만들까» → 아래 0 준비로.
-4. 겹침이 없으면 한 줄 남기고 넘어간다: `[vibe] 중복 없음 — INDEX n줄 · 기존 접점 m곳` (인덱스가 없었으면 `INDEX 없음 → Explore 1회`).
+4. 겹침이 없으면 한 줄 남기고 넘어간다: `[vibe] 중복 없음 — INDEX n줄 · 리서치 r줄 · 기존 접점 m곳` (인덱스가 없었으면 `INDEX 없음 → Explore 1회`).
 5. 확인 결과(`새 기능` 또는 `기존 NNN 확장`)를 judge 에게 넘기는 것에 한 줄로 붙인다 — judge 는 이 줄이 없으면 시작하지 않는다.
+   - 이번 요청에 닿는 리서치 문서가 있으면 그 경로(`docs/research/YYYY-MM-DD-<slug>.md`)도 함께 넘긴다 — judge 가 `1 specify + 2 clarify` · `3 plan` 에서 그 문서의 결론 · 추출 규격을 그대로 참고하고, 같은 것을 다시 조사하지 않는다. 문서가 여럿이면 2개까지.
+   - 닿는 문서가 없고 조사가 먼저 필요하면 `vibe-research` 로 넘긴다고 한 줄 알린다 (기능 흐름을 멈추지 않고 조사만 먼저 — 결과 문서 경로를 받아 1 specify 로).
 
 ## 단계 묶음
 
@@ -102,7 +106,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | run | `vibe-runner` | bootstrap · 증명 다시 돌리기 · PR |
 
 - Claude Code: Agent 도구, `subagent_type` = 에이전트, `model` = 역할 값. Cursor: Task 도구, `model` = slug. `inherit` 이면 `model` 생략. 모델 호출 실패 시 한 번만 `inherit` 으로 다시, 최종 출력에 적음.
-- 넘길 것: worktree 절대경로 · NNN · 맡은 묶음 이름 · 0-0 확인 결과(`새 기능` | `기존 NNN 확장`) · 읽을 파일 · (specify) 사용자 원문 그대로 · `.claude/skills/speckit-<단계>/SKILL.md` 를 읽고 **그 안의 hook 절차까지** 그대로 따르라는 말.
+- 넘길 것: worktree 절대경로 · NNN · 맡은 묶음 이름 · 0-0 확인 결과(`새 기능` | `기존 NNN 확장`) · 닿는 리서치 문서 경로(있으면) · 읽을 파일 · (specify) 사용자 원문 그대로 · `.claude/skills/speckit-<단계>/SKILL.md` 를 읽고 **그 안의 hook 절차까지** 그대로 따르라는 말.
 - 에이전트는 사용자에게 묻지 못한다. `questions` 가 오면 네가 묻고, 답을 붙여 같은 역할에 다시.
 - 판정은 hook 이 낸 `JUDGE PASS/FAIL` 로만. 에이전트 요약을 믿지 않는다.
 
@@ -110,7 +114,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 
 | 순서 | 역할 | 할 일 |
 |---|---|---|
-| 0-0 사전 확인 | 너 (+ Explore 1회) | 새 번호를 잡기 전에 `specs/INDEX.md` → 모자라면 일회용 `Explore` 1회. 겹치면 만들기 전에 «기존 기능을 고칠까 / 새로 만들까» (위 «0-0 사전 확인») |
+| 0-0 사전 확인 | 너 (+ Explore 1회) | 새 번호를 잡기 전에 `specs/INDEX.md` + `docs/research/INDEX.md` → 모자라면 일회용 `Explore` 1회. 겹치면 만들기 전에 «기존 기능을 고칠까 / 새로 만들까», 닿는 리서치 문서는 경로로 judge 에 넘긴다 (위 «0-0 사전 확인») |
 | 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서 |
 | 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. 정하자면 `vibe-setup` «2-3. 헌법» 의 예시 · 질문 그대로 채운다 (아래 «헌법») |
 | 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음). hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
