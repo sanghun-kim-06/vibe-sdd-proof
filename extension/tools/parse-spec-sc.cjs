@@ -3,7 +3,7 @@
 //
 //   node tools/parse-spec-sc.cjs --specs 010-my-feature
 //
-// SC 줄 형식:  - **SC-001**: 본문   (자동화 면제는 본문 끝에 [N/A: 이유])
+// SC 줄 형식:  - **SC-001**: 본문   (자동화 면제는 본문 끝에 [N/A: 이유], 화면 증명 면제는 [화면 아님: 이유])
 const fs = require('fs');
 const path = require('path');
 const { loadConfig } = require('../lib/config.cjs');
@@ -18,14 +18,30 @@ function scId(num) {
   return `SC-${num.length >= 3 ? num : num.padStart(3, '0')}`;
 }
 
+// 화면 SC 를 가리키는 말. 버튼 · 클릭 · 칸 · 문구 · UI 는 넣지 않는다.
+const SCREEN_WORD_RE = /화면|보인다|보이고|보이는|보여|표시|on screen|visible|displayed|shown/i;
+
+/** 걸린 단어 (없으면 null) */
+function screenWord(body) {
+  const m = String(body || '').match(SCREEN_WORD_RE);
+  return m ? m[0] : null;
+}
+
+function isScreenSc(body) {
+  return screenWord(body) !== null;
+}
+
 function toEntry(num, rawBody) {
   const body = rawBody.replace(/\s+/g, ' ').trim();
   const na = body.match(/\[N\/A:\s*([^\]]+)\]/i);
+  const ex = body.match(/\[화면 아님:\s*([^\]]+)\]/);
   return {
     id: scId(num),
-    body: body.replace(/\s*\[N\/A:[^\]]+\]/i, '').trim(),
+    body: body.replace(/\s*\[N\/A:[^\]]+\]/i, '').replace(/\s*\[화면 아님:[^\]]+\]/, '').trim(),
     na: !!na,
     naReason: na ? na[1].trim() : null,
+    screenExempt: !!ex,
+    screenExemptReason: ex ? ex[1].trim() : null,
   };
 }
 
@@ -50,8 +66,8 @@ function parseSpecSc(specsDirName, cfg) {
 /** 뼈대용 추정. 사람이 drive 에서 고친다. */
 function guessVia(sc) {
   if (sc.na) return 'na';
-  if (/화면|보이|보여|표시|문구|버튼|클릭|캡처|screen|visible|display|shown|\bUI\b/i.test(sc.body)) return 'screen';
-  return 'test';
+  if (sc.screenExempt) return 'test';
+  return isScreenSc(sc.body) ? 'screen' : 'test';
 }
 
 if (require.main === module) {
@@ -70,4 +86,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { parseSpecSc, guessVia, specPathOf };
+module.exports = { parseSpecSc, guessVia, specPathOf, isScreenSc, screenWord };

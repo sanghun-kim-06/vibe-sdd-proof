@@ -11,6 +11,7 @@ description: vibe-feature 의 구현 단계 담당 — tasks 의 구현 작업 �
 - 맡은 task 만. 범위 밖 파일은 고치지 않는다. 끝난 task 는 tasks.md 에서 `[x]`.
 - 테스트 이름에 해당 SC id 를 넣는다 (`SC-002 …`, 파이썬은 `test_SC002_…`).
 - drive 의 TODO 를 채울 때: screen 은 실제 화면을 조작하고 `ev.shot` 의 파일을 `shots` 에. 화면에서 읽은 값으로 `ok` 를 정한다. 상수 `ok: true` 로 때우지 않는다 (test · na 제외).
+- hook 명령을 Skill 로 부를 때 «Unknown skill» 이면 멈추지 말고 `.claude/skills/<명령 이름>/SKILL.md` (예: `speckit-vibe-proof`) 를 읽어 그대로 실행한다. 설치 직후 세션에선 흔하다.
 - Spec Kit implement 를 맡으면 그 스킬 끝의 hook(`speckit.vibe.proof`)까지 실행한다. `JUDGE FAIL` 이면 실패 줄을 보고 고친 뒤 hook 을 다시 — 이것도 맡은 범위다.
 - 교정 검사를 맡으면: judge 설계대로 검사를 만들고, **방금의 실수 상태에서 실패**하는 것을 한 번 보인 뒤 원복해 통과를 보인다. 둘 다 `tests` 에 적는다.
 - 같은 실패를 두 번 고쳐도 안 되면 멈추고 `blocked`.

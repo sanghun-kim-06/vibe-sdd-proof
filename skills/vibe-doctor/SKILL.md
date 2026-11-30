@@ -14,7 +14,8 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 | node ≥ 18 | `node --version` |
 | uv | `uv --version` |
 | Spec Kit | `.specify/` 있음 · `/speckit-*` 스킬 있음 |
-| vibe 확장 | `X/extension.yml` 있음 · `.specify/extensions.yml` hooks 에 `speckit.vibe.*` 4개 |
+| vibe 확장 | `X/extension.yml` 있음 · `.specify/extensions.yml` hooks 에 `speckit.vibe.*` 4개 · `.claude/skills/speckit-vibe-*` 3개. 파일은 있는데 이 대화의 스킬 목록에 없으면 «새 대화에서 시작» 안내 |
+| 브라우저 | 화면 증명을 쓰면 `loadChromium().launch()` 로 한 번 띄워 봄 (내장 → chrome → msedge) |
 | 교정 표 | `CLAUDE.md` 또는 `AGENTS.md` 에 `## 규칙 ↔ 막는 곳` |
 | pstack | 있으면 correct 를 pstack 으로 (없어도 ok) |
 | 설정 | `vibe.config.json` 있음 · JSON 파싱됨 · `specsDir` 실재 |

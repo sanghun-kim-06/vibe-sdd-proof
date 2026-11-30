@@ -10,10 +10,11 @@
 //   - screen 인데 shots[] PNG 가 result.json 옆에 없음
 //   - test 인데 vitest/pytest JSON 리포트에서 SC id 테스트를 못 찾거나 실패
 //   - TODO 가 남았거나 ok:false
+//   - 화면 SC(보인다 · 화면 · 표시…) 인데 via:screen 0개 · via:test 1개 이상 ([화면 아님: 이유] 로 면제)
 const fs = require('fs');
 const path = require('path');
 const { loadConfig, fill } = require('../lib/config.cjs');
-const { parseSpecSc } = require('./parse-spec-sc.cjs');
+const { parseSpecSc, screenWord } = require('./parse-spec-sc.cjs');
 
 const ALLOWED_VIA = new Set(['screen', 'test', 'na']);
 
@@ -84,6 +85,19 @@ function judge({ specs, resultPath, vitestPath, pytestPath, cfg = loadConfig() }
 
   for (const sc of specSc) {
     if (!checked.has(sc.id)) failures.push(`증명 없는 SC: ${sc.id}`);
+  }
+
+  // 화면 SC(예외 없음) 는 screen check 가 하나는 있어야 한다 — test 뿐이면 FAIL
+  for (const sc of specSc) {
+    if (sc.na || sc.screenExempt) continue;
+    const word = screenWord(sc.body);
+    if (!word) continue;
+    const own = checks.filter((c) => c.sc === sc.id);
+    const nScreen = own.filter((c) => c.via === 'screen').length;
+    const nTest = own.filter((c) => c.via === 'test').length;
+    if (nScreen === 0 && nTest >= 1) {
+      failures.push(`${sc.id} 화면 SC(«${word}») 인데 via:test 뿐 — drive 에 via:screen check 를 더하고 plan.md «SC 증명 수단» 표를 screen 으로. 화면이 아니면 spec 에 [화면 아님: 이유] (사람이 붙임)`);
+    }
   }
 
   for (const c of checks) {

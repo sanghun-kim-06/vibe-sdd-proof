@@ -33,6 +33,7 @@ fs.writeFileSync(path.join(specDir, 'spec.md'), `# demo
 - **SC-001**: 저장하면 화면에 «저장됨» 문구가 보인다.
 - **SC-002**: 같은 요청을 두 번 보내도 기록은 한 줄.
 - **SC-003**: 운영팀이 주 1회 검토한다. [N/A: 운영 정책]
+- **SC-004**: 화면에 «x» 가 보인다 [화면 아님: 함수 반환 문구]
 
 ## Assumptions
 `);
@@ -52,15 +53,17 @@ function writeResult(checks) {
 try {
   // 1. parse
   const parsed = JSON.parse(node('tools/parse-spec-sc.cjs', ['--specs', specs]).stdout);
-  expect('SC 3건 읽음', parsed.length === 3);
+  expect('SC 4건 읽음', parsed.length === 4);
   expect('SC-003 N/A 인식', parsed[2].na && parsed[2].naReason === '운영 정책');
+  expect('SC-004 [화면 아님] 인식', parsed[3].screenExempt === true && parsed[3].screenExemptReason === '함수 반환 문구' && !/화면 아님/.test(parsed[3].body));
+  expect('SC-001 은 예외 아님', parsed[0].screenExempt === false);
 
   // 2. scaffold
   const sc = node('tools/drive-scaffold.cjs', ['--id', 'demo', '--specs', specs]);
   const drive = path.join(tmp, 'verify', 'drives', 'drive-demo.cjs');
   expect('scaffold 성공', sc.status === 0 && fs.existsSync(drive));
   const js = fs.existsSync(drive) ? fs.readFileSync(drive, 'utf8') : '';
-  expect('SC 마다 check 블록', ['SC-001', 'SC-002', 'SC-003'].every((id) => js.includes(`sc: '${id}'`)));
+  expect('SC 마다 check 블록', ['SC-001', 'SC-002', 'SC-003', 'SC-004'].every((id) => js.includes(`sc: '${id}'`)));
   const resolved = JSON.parse(node('tools/resolve-auto-proof.cjs', ['--specs', specs]).stdout);
   expect('resolve 가 drive 찾음', resolved.length === 1 && resolved[0].featureId === 'demo');
 
@@ -69,21 +72,30 @@ try {
     { sc: 'SC-001', via: 'screen', name: 'a', ok: false, todo: true, evidence: 'TODO' },
     { sc: 'SC-002', via: 'test', name: 'b', ok: false, todo: true, evidence: 'TODO' },
     { sc: 'SC-003', via: 'na', name: 'c', ok: true },
+    { sc: 'SC-004', via: 'test', name: 'd', ok: false, todo: true, evidence: 'TODO' },
   ]);
   expect('TODO 상태 → FAIL', judge().status === 1);
 
   // 4. 채움 → PASS
   fs.writeFileSync(path.join(evDir, '02-saved.png'), '');
-  fs.writeFileSync(vitestPath, JSON.stringify({
-    testResults: [{ assertionResults: [{ fullName: 'queue SC-002 두 번 보내도 한 줄', status: 'passed' }] }],
-  }));
+  const vitestReport = (status2) => JSON.stringify({
+    testResults: [{ assertionResults: [
+      { fullName: 'ui SC-001 저장됨 문구', status: 'passed' },
+      { fullName: 'queue SC-002 두 번 보내도 한 줄', status: status2 },
+      { fullName: 'fn SC-004 반환 문구', status: 'passed' },
+    ] }],
+  });
+  fs.writeFileSync(vitestPath, vitestReport('passed'));
   const good = [
     { sc: 'SC-001', via: 'screen', name: 'a', ok: true, shots: ['02-saved.png'] },
+    { sc: 'SC-001', via: 'test', name: 'a2', ok: true, testName: 'SC-001 저장됨 문구' },
     { sc: 'SC-002', via: 'test', name: 'b', ok: true, testName: 'SC-002 두 번 보내도 한 줄' },
     { sc: 'SC-003', via: 'na', name: 'c', ok: true },
+    { sc: 'SC-004', via: 'test', name: 'd', ok: true, testName: 'SC-004 반환 문구' },
   ];
   writeResult(good);
-  expect('채운 뒤 → PASS', judge().status === 0);
+  const okRun = judge();
+  expect('채운 뒤 → PASS (SC-004 via:test 는 [화면 아님] 예외)', okRun.status === 0);
 
   // 5. 일부러 깨기
   const cases = [
@@ -98,10 +110,15 @@ try {
     writeResult(checks);
     expect(`깨기: ${label} → FAIL`, judge().status === 1);
   }
+
+  // 화면 SC 를 test 로만 → FAIL (vitest 에 SC-001 통과 항목이 있어 다른 이유로는 실패하지 않음)
+  writeResult(good.filter((c) => !(c.sc === 'SC-001' && c.via === 'screen')));
+  const screenOnlyTest = judge();
+  expect('깨기: 화면 SC 를 test 로만 → FAIL · «화면 SC» 안내', screenOnlyTest.status === 1 && /화면 SC/.test(screenOnlyTest.stderr + screenOnlyTest.stdout));
+  expect('깨기: 화면 SC 실패는 SC-001 한 건뿐', (screenOnlyTest.stderr.match(/^ {2}- /gm) || []).length === 1);
+
   writeResult(good);
-  fs.writeFileSync(vitestPath, JSON.stringify({
-    testResults: [{ assertionResults: [{ fullName: 'queue SC-002 두 번 보내도 한 줄', status: 'failed' }] }],
-  }));
+  fs.writeFileSync(vitestPath, vitestReport('failed'));
   expect('깨기: 테스트 실패 → FAIL', judge().status === 1);
   fs.rmSync(vitestPath);
   expect('깨기: 테스트 리포트 없음 → FAIL', judge().status === 1);

@@ -13,8 +13,35 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** 프로젝트에 설치된 playwright 를 찾는다 (플러그인은 playwright 를 싣지 않는다). */
+/**
+ * 프로젝트에 설치된 playwright 의 chromium 을 돌려준다 (플러그인은 playwright 를 싣지 않는다).
+ * launch 는 채널이 정해지지 않았고 Playwright 내장 브라우저가 없으면 설치된 chrome → msedge 로 스스로 바꿔 띄운다.
+ * (교정: 채널 설정이 빠지면 판정이 «Executable doesn't exist» 로 실패하던 것을 없앰)
+ */
 function loadChromium(cfg = loadConfig()) {
+  const chromium = findChromium(cfg);
+  return {
+    async launch(opts = {}) {
+      try {
+        return await chromium.launch(opts);
+      } catch (e) {
+        if (opts.channel || !/Executable doesn't exist/i.test(String(e && e.message))) throw e;
+        for (const channel of ['chrome', 'msedge']) {
+          try {
+            const b = await chromium.launch({ ...opts, channel });
+            console.log(`브라우저: 내장 chromium 이 없어 설치된 ${channel} 로 띄움 (고정하려면 vibe.config.json playwright.channel)`);
+            return b;
+          } catch {
+            /* next */
+          }
+        }
+        throw new Error('브라우저 없음 — `npx playwright install chromium` 또는 Chrome/Edge 설치 후 vibe.config.json playwright.channel');
+      }
+    },
+  };
+}
+
+function findChromium(cfg) {
   const bases = [
     ...cfg.playwright.modulePaths.map((p) => cfg.abs(p)),
     cfg.root,

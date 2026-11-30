@@ -55,6 +55,15 @@ Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
 구조 › 검사기 › 테스트 › 규칙 문장 순으로 막는 곳을 만들고, 방금 실수에서 실패하는지 보인 뒤,
 `CLAUDE.md` 의 `## 규칙 ↔ 막는 곳` 표에 한 줄을 더한다.
 
+### 규칙 ↔ 막는 곳
+
+| 규칙 | 막는 곳 |
+|---|---|
+| 화면 SC(보인다·화면·표시…)는 screen 증명 필수. test 만이면 FAIL. 예외 [화면 아님: 이유] | judge-sc-evidence.cjs · self-test «화면 SC 를 test 로만» |
+| 채널 설정이 없어도 화면 증명이 브라우저를 찾는다 | 구조 — evidence-report.cjs `loadChromium().launch()` 가 내장 → chrome → msedge 로 스스로 바꿈 (채널 없이 002 재현: 전 FAIL · 후 PASS) |
+| 설치 직후 세션에서 hook 명령이 «Unknown skill» 이어도 멈추지 않는다 | 판단 — 호스트가 스킬을 다시 읽는 시점은 막을 수 없음. 에이전트 규칙(SKILL.md 직접 읽기) · setup 끝 «새 대화» 안내 · doctor 점검 |
+| 교정 질문은 처음 듣는 사람이 고를 수 있게 «무슨 일 · 그냥 두면 · 막으면 · 대가» 를 먼저 쓴다 | 판단 — 대화 문장은 검사기로 못 막음. vibe-feature 교정 절의 고정 형식 |
+
 ## 사람이 판단하는 곳
 
 Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 않고 진행.
@@ -111,7 +120,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `agents/` | 역할 에이전트 — vibe-judge · vibe-builder · vibe-runner |
 | `extension/` | **Spec Kit 확장 `vibe`** — `extension.yml` · `commands/` (hook 명령 3개) · 아래 도구 |
 | `extension/tools/models.cjs` | 역할 → 모델 해석 |
-| `extension/tools/parse-spec-sc.cjs` | spec.md 에서 `**SC-###**` 와 `[N/A: 이유]` 읽기 |
+| `extension/tools/parse-spec-sc.cjs` | spec.md 에서 `**SC-###**` 와 `[N/A: 이유]` · `[화면 아님: 이유]` 읽기 |
 | `extension/tools/drive-scaffold.cjs` | SC 마다 TODO check 가 든 drive · 레시피 뼈대 |
 | `extension/tools/evidence-report.cjs` | drive 가 쓰는 캡처 · check · `result.json` · `index.html` |
 | `extension/tools/judge-sc-evidence.cjs` | spec ↔ 결과 대조 판정 |
@@ -135,6 +144,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | 캡처 없음 | screen 인데 `shots[]` PNG 가 결과 폴더에 없음 |
 | 테스트 못 찾음 · 실패 | test 인데 vitest/pytest JSON 리포트에 SC id 테스트가 없거나 실패 |
 | 미완 | TODO 가 남았거나 ok:false |
+| 화면 SC 를 test 로만 | 화면 SC 인데 screen check 0개 (`[화면 아님: 이유]` 없음) |
 
 테스트 리포트 경로는 `testReports` 설정 (`{runId}` 치환 가능) 또는 check 의 `testReport`.
 

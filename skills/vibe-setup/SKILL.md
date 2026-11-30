@@ -109,8 +109,11 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 1. `node "P/extension/scripts/self-test.cjs"` — 임시 폴더에서 scaffold → TODO 상태 judge FAIL → 채운 뒤 judge PASS 를 확인하고 지운다.
 2. 서버가 설정돼 있으면 `node "P/extension/scripts/bootstrap.cjs" launch --number 999 --slug setup-check --no-worktree` → `doctor --number 999` → `cleanup --number 999`.
 
-끝 줄:
+3. 화면 증명을 쓰면 브라우저 하나를 실제로 띄워 본다 (drive 와 같은 `loadChromium().launch()` — 내장 chromium 이 없으면 chrome → msedge 로 스스로 바꾼다). 셋 다 없으면 `npx playwright install chromium` 안내.
+
+끝 줄 (확장을 이번에 새로 설치했으면 둘째 줄 필수):
 
 ```text
 [setup] ok — 이제 «이런 기능 만들어줘» 라고 말하면 된다
+[setup] 새로 설치한 명령(speckit-vibe-*)은 지금 열린 대화엔 안 보일 수 있어 — 새 대화(또는 에디터 다시 열기)에서 시작해 줘
 ```
