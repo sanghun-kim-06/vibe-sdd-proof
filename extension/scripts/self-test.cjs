@@ -122,6 +122,13 @@ try {
   expect('깨기: 테스트 실패 → FAIL', judge().status === 1);
   fs.rmSync(vitestPath);
   expect('깨기: 테스트 리포트 없음 → FAIL', judge().status === 1);
+
+  // 문서의 절대경로 (교정: tasks 에 하네스 절대경로가 박혀 task 가 건너뛰어짐)
+  const tasksPath = path.join(specDir, 'tasks.md');
+  fs.writeFileSync(tasksPath, '- [ ] T001 `node /e/vibe-sdd-proof/tools/run-proof.cjs --specs 001-demo`\n- [ ] T002 `node C:\\Users\\me\\x.cjs`\n');
+  expect('깨기: 문서에 절대경로 → PATHS FAIL', node('tools/check-paths.cjs', ['--specs', specs]).status === 1);
+  fs.writeFileSync(tasksPath, '- [ ] T001 `node .specify/extensions/vibe/tools/run-proof.cjs --specs 001-demo`\n- [ ] T002 참고 https://example.com/a/b\n');
+  expect('프로젝트 경로 · URL 만 → PATHS OK', node('tools/check-paths.cjs', ['--specs', specs]).status === 0);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

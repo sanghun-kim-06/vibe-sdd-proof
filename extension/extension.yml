@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: vibe
   name: "Vibe Proof — SC별 증명과 보고서"
-  version: "0.2.0"
+  version: "0.2.1"
   description: "spec 의 Success Criteria 마다 화면 캡처 또는 테스트로 증명하고, 빠지거나 가짜면 막는다. 끝에 SC 표 + 캡처 보고서 한 장."
   author: sanghun-kim-06
   repository: https://github.com/sanghun-kim-06/vibe-sdd-proof
@@ -20,6 +20,9 @@ provides:
     - name: speckit.vibe.check-spec
       file: commands/speckit.vibe.check-spec.md
       description: "spec 의 SC 가 `- **SC-001**: …` 형식으로 읽히는지, N/A 표시가 맞는지 확인"
+    - name: speckit.vibe.check-paths
+      file: commands/speckit.vibe.check-paths.md
+      description: "기능 문서(plan · tasks · quickstart)에 박힌 절대경로를 찾아 프로젝트 기준 경로로 바꾸게 한다"
     - name: speckit.vibe.scaffold
       file: commands/speckit.vibe.scaffold.md
       description: "SC 마다 TODO check 가 든 증명 drive 뼈대를 만들고 tasks 에 증거 블록을 넣는다"
@@ -36,6 +39,10 @@ hooks:
     command: speckit.vibe.check-spec
     optional: false
     description: "clarify 뒤 SC 형식 다시 확인"
+  after_plan:
+    command: speckit.vibe.check-paths
+    optional: false
+    description: "plan · quickstart 의 절대경로 확인"
   after_tasks:
     command: speckit.vibe.scaffold
     optional: false

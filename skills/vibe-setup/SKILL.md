@@ -34,7 +34,7 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 - `.specify/extensions/vibe/extension.yml` 이 있고 버전이 `P/extension/extension.yml` 과 같으면 건너뜀.
 - 없거나 낮으면: `uvx --from git+https://github.com/github/spec-kit.git specify extension add --dev "P/extension" --force`
-- 확인: `.specify/extensions.yml` 의 hooks 에 `after_specify` · `after_clarify` · `after_tasks` · `after_implement` → `speckit.vibe.*` 가 있다.
+- 확인: `.specify/extensions.yml` 의 hooks 에 `after_specify` · `after_clarify` · `after_plan` · `after_tasks` · `after_implement` → `speckit.vibe.*` 가 있다.
 - 이후 모든 도구는 프로젝트 안 `X = .specify/extensions/vibe` 에서 부른다 (플러그인 경로가 바뀌어도 안전).
 
 ## 2-2. pstack (있으면 씀)

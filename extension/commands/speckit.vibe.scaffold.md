@@ -22,3 +22,4 @@ description: "SC 증명 drive 뼈대와 tasks 증거 블록"
 ```
 
 3. plan.md 에 «SC 증명 수단» 표(SC / screen·test·na / 어떻게)가 없으면 알린다 — 고치지는 않는다.
+4. 마지막에 `node X/tools/check-paths.cjs --specs <F>` — `PATHS FAIL` 이면 나온 «→ 바꿀 경로» 로 tasks · plan · quickstart 를 고치고 다시. 증거 phase 의 명령도 `.specify/extensions/vibe/…` 또는 `/speckit.vibe.proof` 로만 쓴다.

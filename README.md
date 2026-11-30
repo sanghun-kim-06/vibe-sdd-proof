@@ -44,7 +44,7 @@ Claude Code:
 | **입구** (이 플러그인) | 말로 받기 · 단계 고르기 · 쉬운 질문과 확인 · 교정을 규칙으로 · 역할별 모델 | 사람은 명령어를 몰라도 된다 |
 | **속** (Spec Kit + vibe 확장) | specify → … → implement 는 Spec Kit. SC 형식 확인 · drive 뼈대 · 판정 · 보고서는 vibe 확장이 Spec Kit hook 으로 자동 | Spec Kit 만 쓰는 사람도 확장만 설치해 쓸 수 있다 |
 
-vibe 확장 hook: `after_specify` · `after_clarify` → SC 형식 확인, `after_tasks` → drive 뼈대 · 증거 phase, `after_implement` → 판정 · 보고서.
+vibe 확장 hook: `after_specify` · `after_clarify` → SC 형식 확인, `after_plan` → 절대경로 확인, `after_tasks` → drive 뼈대 · 증거 phase · 절대경로 확인, `after_implement` → 판정 · 보고서.
 
 Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
 
@@ -62,6 +62,7 @@ Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
 | 화면 SC(보인다·화면·표시…)는 screen 증명 필수. test 만이면 FAIL. 예외 [화면 아님: 이유] | judge-sc-evidence.cjs · self-test «화면 SC 를 test 로만» |
 | 채널 설정이 없어도 화면 증명이 브라우저를 찾는다 | 구조 — evidence-report.cjs `loadChromium().launch()` 가 내장 → chrome → msedge 로 스스로 바꿈 (채널 없이 002 재현: 전 FAIL · 후 PASS) |
 | 설치 직후 세션에서 hook 명령이 «Unknown skill» 이어도 멈추지 않는다 | 판단 — 호스트가 스킬을 다시 읽는 시점은 막을 수 없음. 에이전트 규칙(SKILL.md 직접 읽기) · setup 끝 «새 대화» 안내 · doctor 점검 |
+| 기능 문서(plan · tasks · quickstart)에 절대경로를 쓰지 않는다 — vibe 도구는 `.specify/extensions/vibe/…` | check-paths.cjs · hook after_plan · after_tasks(scaffold) · self-test «문서에 절대경로» (002 재현: 전 5건 FAIL · 후 OK) |
 | 교정 질문은 처음 듣는 사람이 고를 수 있게 «무슨 일 · 그냥 두면 · 막으면 · 대가» 를 먼저 쓴다 | 판단 — 대화 문장은 검사기로 못 막음. vibe-feature 교정 절의 고정 형식 |
 
 ## 사람이 판단하는 곳
@@ -125,6 +126,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/tools/evidence-report.cjs` | drive 가 쓰는 캡처 · check · `result.json` · `index.html` |
 | `extension/tools/judge-sc-evidence.cjs` | spec ↔ 결과 대조 판정 |
 | `extension/tools/resolve-auto-proof.cjs` | spec 번호로 drive 찾기 |
+| `extension/tools/check-paths.cjs` | 기능 문서의 절대경로 찾기 |
 | `extension/tools/run-proof.cjs` | 서버 재시작 · 준비 명령 · drive · 판정 한 번에 |
 | `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
 | `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |
