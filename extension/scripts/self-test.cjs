@@ -130,6 +130,28 @@ try {
   expect('깨기: 문서에 절대경로 → PATHS FAIL', node('tools/check-paths.cjs', ['--specs', specs]).status === 1);
   fs.writeFileSync(tasksPath, '- [ ] T001 `node .specify/extensions/vibe/tools/run-proof.cjs --specs 001-demo`\n- [ ] T002 참고 https://example.com/a/b\n');
   expect('프로젝트 경로 · URL 만 → PATHS OK', node('tools/check-paths.cjs', ['--specs', specs]).status === 0);
+
+  // 출시 전 검사 (교정: 브랜치마다 확장을 따로 설치해 PR 이 add/add 충돌)
+  const g = (args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: tmp, encoding: 'utf8' });
+  const ship = () => node('tools/ship-check.cjs', ['--base', 'main', '--no-fetch']);
+  g(['init', '-q', '-b', 'main']);
+  fs.writeFileSync(path.join(tmp, 'app.txt'), 'a\n');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'init']);
+  g(['checkout', '-q', '-b', 'feat']);
+  fs.writeFileSync(path.join(tmp, 'feature.txt'), 'f\n');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'feat']);
+  expect('출시: 깨끗한 브랜치 → SHIP OK', ship().status === 0);
+  fs.mkdirSync(path.join(tmp, '.specify', 'extensions', 'vibe'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, '.specify', 'extensions', 'vibe', 'x.cjs'), '1\n');
+  expect('깨기: 브랜치에서 확장 파일 바꿈 → SHIP FAIL', /확장/.test(ship().stderr));
+  fs.rmSync(path.join(tmp, '.specify', 'extensions'), { recursive: true, force: true });
+  g(['checkout', '-q', 'main']);
+  fs.writeFileSync(path.join(tmp, 'app.txt'), 'main\n');
+  g(['commit', '-q', '-am', 'main change']);
+  g(['checkout', '-q', 'feat']);
+  fs.writeFileSync(path.join(tmp, 'app.txt'), 'feat\n');
+  g(['commit', '-q', '-am', 'feat change']);
+  expect('깨기: main 과 충돌 → SHIP FAIL', /충돌/.test(ship().stderr));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

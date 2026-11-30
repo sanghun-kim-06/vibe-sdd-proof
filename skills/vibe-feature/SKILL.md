@@ -86,7 +86,34 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 4 analyze | judgment → 너 | 읽기만. 고칠 것이 있으면 고칠지 묻는다. judge 가 스스로 메우지 않는다 |
 | 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement (증거 phase 의 drive TODO 포함). 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |
 | 6 보고 | judgment → 너 | judge 에 보고서 SC 표 의미 검토. 어긋남이 있으면 보여 주고 고칠지 묻는다 → 교정 순간 |
-| 7 ship | run | «됐다» → 커밋 · push · `gh pr create`. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
+| 7 ship | run → 너 | «됐다» → 아래 «출시» 순서. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
+
+## 출시 (ship)
+
+runner 에게 이 순서 그대로. 앞이 실패하면 멈추고 너에게 돌아온다.
+
+1. `node X/tools/ship-check.cjs` — `SHIP FAIL` 이면 push · PR 하지 않는다.
+   - «vibe 확장 파일을 바꿨다» → 확장은 main 에서만. 이 브랜치의 확장 파일을 main 쪽으로 되돌린다 (`git checkout <base> -- .specify/extensions .specify/extensions.yml .claude/skills/speckit-vibe-*`).
+   - «합치면 충돌» → builder 에 `git merge <base>` 와 충돌 풀기를 맡긴다. vibe 확장 파일은 base 쪽으로. 풀고 나면 증명(`/speckit.vibe.proof`)을 다시 돌린다.
+   - 다시 1. 같은 실패 2회면 사용자에게.
+2. 커밋 (메시지는 Conventional Commits, 끝에 프로젝트의 공동 작성자 줄 규칙이 있으면 따름)
+3. `git push -u origin <브랜치>`
+4. `gh pr create --base <base> --head <브랜치> --title "<feat(NNN): 한 줄>" --body-file <임시 파일>` — 본문은 파일로 쓰고 넘긴다 (셸 문자열 금지). 본문 형식:
+   ```markdown
+   <한 줄 요약 — 사용자가 화면에서 하게 되는 일>
+
+   ## 증명
+   JUDGE PASS · SC n건 · N/A n건 · 의미 검토 <문제 없음 | …>
+   보고서: <evidenceDir 경로> (로컬)
+
+   ## SC
+   - SC-001: <문장 그대로>
+   …
+
+   ## 사람이 확인한 것
+   spec 관문 · plan 관문 · 질문 n개 (단계별 개수) · 이번에 막은 규칙 n건
+   ```
+5. `gh pr view --json url,mergeable` — `CONFLICTING` 이면 1 로 (그 사이 base 가 움직였다).
 
 ## 교정을 규칙으로 (correct)
 

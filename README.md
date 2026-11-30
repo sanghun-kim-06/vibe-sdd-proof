@@ -35,7 +35,7 @@ Claude Code:
 3. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
 4. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
 5. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
-6. «됐다» → PR, «머지해» → 머지
+6. «됐다» → 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에), «머지해» → 머지
 
 ## 입구와 속
 
@@ -63,6 +63,9 @@ Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
 | 채널 설정이 없어도 화면 증명이 브라우저를 찾는다 | 구조 — evidence-report.cjs `loadChromium().launch()` 가 내장 → chrome → msedge 로 스스로 바꿈 (채널 없이 002 재현: 전 FAIL · 후 PASS) |
 | 설치 직후 세션에서 hook 명령이 «Unknown skill» 이어도 멈추지 않는다 | 판단 — 호스트가 스킬을 다시 읽는 시점은 막을 수 없음. 에이전트 규칙(SKILL.md 직접 읽기) · setup 끝 «새 대화» 안내 · doctor 점검 |
 | 기능 문서(plan · tasks · quickstart)와 drive · 레시피에 절대경로를 쓰지 않는다 (커밋되면 내 PC 사용자 이름까지 공개됨) — vibe 도구는 `.specify/extensions/vibe/…` | check-paths.cjs · hook after_plan · after_tasks(scaffold) · self-test «문서에 절대경로» (002 재현: 전 5건 FAIL · 후 OK) |
+| vibe 확장은 main 에서만 설치 · 업데이트. 기능 브랜치가 확장 파일을 바꾸면 출시 전에 막는다 | ship-check.cjs · vibe-setup «main 에서만» · self-test «브랜치에서 확장 파일 바꿈» (002 재현: 확장 26개 · 충돌 14개 FAIL → main 맞춤 후 OK, PR MERGEABLE) |
+| PR 을 만들기 전에 base 와의 충돌을 먼저 찾는다 | ship-check.cjs (git merge-tree) · self-test «main 과 충돌» |
+| PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature «출시» 절의 형식 |
 | 교정 질문은 처음 듣는 사람이 고를 수 있게 «무슨 일 · 그냥 두면 · 막으면 · 대가» 를 먼저 쓴다 | 판단 — 대화 문장은 검사기로 못 막음. vibe-feature 교정 절의 고정 형식 |
 
 ## 사람이 판단하는 곳
@@ -127,6 +130,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/tools/judge-sc-evidence.cjs` | spec ↔ 결과 대조 판정 |
 | `extension/tools/resolve-auto-proof.cjs` | spec 번호로 drive 찾기 |
 | `extension/tools/check-paths.cjs` | 기능 문서 · drive · 레시피의 절대경로 찾기 |
+| `extension/tools/ship-check.cjs` | 출시 전: 기능 브랜치가 확장 파일을 바꿨는지 · base 와 충돌 나는지 |
 | `extension/tools/run-proof.cjs` | 서버 재시작 · 준비 명령 · drive · 판정 한 번에 |
 | `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
 | `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |

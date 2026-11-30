@@ -32,6 +32,8 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 ## 2-1. vibe 확장 (증명 도구)
 
+- **기본 브랜치(main)에서만 설치 · 업데이트한다.** 지금 브랜치가 기본 브랜치가 아니거나 linked worktree 안이면 멈추고 «main 에서 다시 실행해 줘» — 기능 브랜치마다 따로 설치하면 PR 이 add/add 충돌난다 (출시 전 `ship-check` 가 막는다).
+- 설치 · 업데이트 뒤엔 확장 파일(`.specify/extensions*`, `.claude/skills/speckit-vibe-*`)만 커밋할지 묻고, 진행 중인 기능 브랜치에는 «main 을 받아 확장 파일을 맞추라» 고 알린다.
 - `.specify/extensions/vibe/extension.yml` 이 있고 버전이 `P/extension/extension.yml` 과 같으면 건너뜀.
 - 없거나 낮으면: `uvx --from git+https://github.com/github/spec-kit.git specify extension add --dev "P/extension" --force`
 - 확인: `.specify/extensions.yml` 의 hooks 에 `after_specify` · `after_clarify` · `after_plan` · `after_tasks` · `after_implement` → `speckit.vibe.*` 가 있다.
