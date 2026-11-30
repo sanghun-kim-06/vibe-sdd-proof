@@ -6,26 +6,48 @@ spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 �
 
 > 상태: 골격. 스크립트는 아직 옮기는 중.
 
-## 흐름
+## 설치
 
-1. «이런 기능 만들어줘» → `vibe-feature` 스킬
-2. 기능 전용 worktree · DB · 포트 (bootstrap)
-3. speckit: specify → clarify(질문 있을 때만 멈춤) → plan → tasks → analyze → implement
-4. SC 마다 증명 — `screen`(브라우저 캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
-5. 판정: SC 빠짐·수단 불일치·근거 없음이면 실패
-6. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처 갤러리
-7. «됐다» → PR. «머지해» → 머지
+Claude Code:
 
-## 구성 (예정)
+```text
+/plugin marketplace add sanghun-kim-06/vibe-sdd-proof
+/plugin install vibe-sdd-proof
+```
+
+그다음 프로젝트에서 한 번:
+
+```text
+/vibe-setup
+```
+
+도구 확인 · Spec Kit 설치 · GitHub 레포 · 폴더 · 서버/DB 를 묻고 `vibe.config.json` 을 쓴다.
+막히면 `/vibe-doctor`.
+
+## 쓰는 법
+
+«이런 기능 만들어줘» 라고 말하면 `vibe-feature` 가:
+
+1. 기능 전용 worktree · DB · 포트를 잡고
+2. Spec Kit: specify → clarify(질문 있을 때만 멈춤) → plan → tasks → analyze → implement
+3. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
+4. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
+5. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
+6. «됐다» → PR, «머지해» → 머지
+
+## 구성
 
 | 경로 | 내용 |
 |---|---|
-| `skills/vibe-feature/` | 오케스트레이터 스킬 |
-| `scripts/` | bootstrap (worktree · DB · 포트 · 서버) |
-| `tools/` | parse-spec-sc · drive-scaffold · evidence-report · judge-sc-evidence · resolve-auto-proof |
-| `rules/` | 라우팅 · worktree 규칙 |
-| `examples/` | 예시 drive · 보고서 |
-| `vibe.config.example.json` | 프로젝트별 설정 (경로 · DB · 서버 기동 명령) |
+| `.claude-plugin/` · `.cursor-plugin/` | 플러그인 · 마켓플레이스 매니페스트 |
+| `skills/vibe-setup/` | 온보딩 |
+| `skills/vibe-doctor/` | 환경 점검 |
+| `skills/vibe-feature/` | 기능 루프 오케스트레이터 |
+| `tools/` | parse-spec-sc · drive-scaffold · evidence-report · judge-sc-evidence (이식 예정) |
+| `scripts/` | bootstrap (이식 예정) |
+| `templates/` | `vibe.config.json` 기본값 · 라우팅 규칙 |
+
+도구는 플러그인 안에 두고 `${CLAUDE_PLUGIN_ROOT}` 로 부른다. 사용자 레포에는 설정과 기능별 drive 만 남는다.
 
 ## 판정이 못 하는 것
 

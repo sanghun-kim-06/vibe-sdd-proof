@@ -1,0 +1,7 @@
+{
+  "name": "vibe-sdd-proof",
+  "owner": { "name": "sanghun-kim-06" },
+  "plugins": [
+    { "name": "vibe-sdd-proof", "source": "./", "description": "말로 요청 → SDD(Spec Kit) → SC별 자동 증명 보고서. 사람은 보고서만 보고 판단." }
+  ]
+}
