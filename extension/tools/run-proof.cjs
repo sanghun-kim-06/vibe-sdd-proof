@@ -3,12 +3,13 @@
 //
 //   node tools/run-proof.cjs --specs 010-my-feature [--base http://127.0.0.1:8110] [--run-id x]
 //
+// 먼저: bootstrap 상태가 있으면 서버 재시작(proof.restartServer), proof.prepare 명령을 순서대로.
 // BASE 를 안 주면 bootstrap 상태 파일에서 찾는다.
 // 끝에 index.html 경로와 JUDGE 결과를 찍는다. 실패면 exit 1.
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { loadConfig, PLUGIN_ROOT } = require('../lib/config.cjs');
+const { loadConfig, PLUGIN_ROOT, fill } = require('../lib/config.cjs');
 const { resolveAutoProof } = require('./resolve-auto-proof.cjs');
 const { judge } = require('./judge-sc-evidence.cjs');
 
@@ -37,8 +38,27 @@ if (!found.length) {
   process.exit(1);
 }
 
-const base = arg('base') || process.env.BASE || baseFromState();
 const runId = arg('run-id') || process.env.RUN_ID || new Date().toISOString().replace(/[:.]/g, '-');
+
+// 준비: 서버를 새 코드로 → 설정된 준비 명령(테스트 리포트 등)을 순서대로
+const num = (specs.match(/^(\d+)/) || [])[1];
+if (cfg.proof.restartServer && num && !arg('base') && !process.env.BASE
+  && fs.existsSync(path.join(cfg.stateDir, `${num.padStart(3, '0')}.json`))) {
+  const r = spawnSync(process.execPath, [path.join(PLUGIN_ROOT, 'scripts/bootstrap.cjs'), 'restart', '--number', String(parseInt(num, 10))],
+    { stdio: 'inherit', cwd: cfg.root });
+  if (r.status !== 0) {
+    console.error('서버 재시작 실패 — bootstrap doctor 로 확인');
+    process.exit(1);
+  }
+}
+for (const c of cfg.proof.prepare || []) {
+  const command = fill(c, { runId });
+  console.log(`$ ${command}`);
+  const r = spawnSync(command, { stdio: 'inherit', cwd: cfg.root, shell: true });
+  if (r.status !== 0) console.error(`준비 명령 실패 (exit ${r.status}) — 계속하지만 판정에서 걸린다: ${command}`);
+}
+
+const base = arg('base') || process.env.BASE || baseFromState();
 let allOk = true;
 
 for (const f of found) {

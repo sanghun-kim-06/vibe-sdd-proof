@@ -52,6 +52,11 @@ const DEFAULTS = {
     host: 'claude-code',
     budget: 'medium',
   },
+  // run-proof 가 drive 전에 순서대로 돌리는 명령 (테스트 JSON 리포트 등). {runId} 치환.
+  proof: {
+    prepare: [],
+    restartServer: true,
+  },
   // 사람 확인 관문. spec 관문은 항상 켜져 있고 끌 수 없다 (Spec Kit review-spec).
   gates: {
     plan: true,

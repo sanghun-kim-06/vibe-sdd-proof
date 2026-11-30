@@ -1,0 +1,24 @@
+---
+description: "SC 증명 drive 뼈대와 tasks 증거 블록"
+---
+
+# 증명 뼈대
+
+`X` = `.specify/extensions/vibe`. 기능 폴더 이름 `<F>` 는 `.specify/feature.json` 의 `feature_directory` 끝 부분, 기능 id `<id>` 는 `<F>` 에서 앞 번호를 뺀 것 (예: `002-greeting` → `greeting`).
+
+1. `node X/tools/resolve-auto-proof.cjs --specs <F>` 가 빈 배열이면:
+   `node X/tools/drive-scaffold.cjs --id <id> --specs <F>`
+   (이미 있으면 건너뛴다. spec 에 SC 가 늘었으면 drive 에 빠진 SC 의 TODO check 를 손으로 더한다.)
+2. tasks.md 마지막 phase 에 아래 «증거 블록» 이 없으면 새 phase 로 덧붙인다. 이미 있으면 그대로.
+
+```markdown
+## Phase N: 증거 (vibe)
+
+- [ ] TXXX drive TODO 채우기 — `verify/drives/drive-<id>.cjs` (경로는 vibe.config.json drivesDir). SC 마다:
+  - 화면에 보이는 것 → screen: 화면 동선 → `ev.shot` 파일을 `shots` 에, `ok` 는 화면에서 읽은 값
+  - 화면 밖 값 → test: 테스트 이름에 SC id (`SC-002 …`, 파이썬 `test_SC002_…`), check 에 `testName`
+  - `na` 는 spec 에 `[N/A: …]` 가 있는 SC 만
+- [ ] TXXX 판정 — `/speckit.vibe.proof` (implement 끝에 자동으로 돈다)
+```
+
+3. plan.md 에 «SC 증명 수단» 표(SC / screen·test·na / 어떻게)가 없으면 알린다 — 고치지는 않는다.

@@ -30,6 +30,18 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - Windows 에서 `pywin32 … os error 32` 나 uv 캐시 lock 대기가 나면: 별도 캐시로 다시 — `UV_CACHE_DIR=<임시폴더> uvx …`
 - 옛 문서의 `--ai claude` 는 지금 Spec Kit 에 없다.
 
+## 2-1. vibe 확장 (증명 도구)
+
+- `.specify/extensions/vibe/extension.yml` 이 있고 버전이 `P/extension/extension.yml` 과 같으면 건너뜀.
+- 없거나 낮으면: `uvx --from git+https://github.com/github/spec-kit.git specify extension add --dev "P/extension" --force`
+- 확인: `.specify/extensions.yml` 의 hooks 에 `after_specify` · `after_clarify` · `after_tasks` · `after_implement` → `speckit.vibe.*` 가 있다.
+- 이후 모든 도구는 프로젝트 안 `X = .specify/extensions/vibe` 에서 부른다 (플러그인 경로가 바뀌어도 안전).
+
+## 2-2. pstack (있으면 씀)
+
+- 이 세션의 스킬 목록에 pstack 의 `correct` · `setup-pstack` 이 보이면 `[setup] pstack 감지 — 교정은 pstack correct 로` 한 줄.
+- 없으면 `[setup] pstack 없음 — 교정은 vibe 간이 절차로` 한 줄. 설치는 권하기만 한다.
+
 ## 3. GitHub · 레포
 
 - `git rev-parse --show-toplevel` 이 실패하면 `git init` 할지 묻는다.
@@ -51,12 +63,12 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - `server.start` — 포트는 `{port}` 또는 env `PORT` 로 받게. 예: `npm run dev -- --port {port}`
 - `server.healthz` · `server.portBase` · `server.forbiddenPorts` (이미 쓰는 포트)
 - `db.name` · `db.create` · `db.migrate` · `db.seed` — `{NNN}` `{db}` 치환
-- 테스트 리포트: vitest `--reporter=json --outputFile=<testReports.vitest>`, pytest `pytest-json-report --json-report-file=<testReports.pytest>`
+- 테스트 리포트: vitest `--reporter=json --outputFile=<testReports.vitest>`, pytest `pytest-json-report --json-report-file=<testReports.pytest>`. 이 명령을 `proof.prepare` 에 넣으면 증명 hook 이 drive 전에 순서대로 돌린다. 예: `["npx vitest run --reporter=json --outputFile=verify-out/sc-vitest.json"]`
 - playwright 가 프로젝트에 없으면 `npm i -D playwright && npx playwright install chromium` 안내
 
 ## 5-1. 모델
 
-`node "P/tools/models.cjs" --table` 로 현재값을 보여 준다.
+`node "P/extension/tools/models.cjs" --table` 로 현재값을 보여 준다.
 
 **(a) 호스트.** 지금 돌고 있는 곳으로 정한다 — Claude Code 면 `claude-code`, Cursor 면 `cursor`. `models.host` 에 적는다.
 
@@ -81,11 +93,21 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - 프로젝트 루트 `vibe.config.json` (있으면 바뀐 키만 갱신)
 - `P/templates/rules/routing.md` 한 줄을 `CLAUDE.md` 와 `AGENTS.md` 에 추가 (이미 있으면 생략, 기존 내용은 지우지 않음). Cursor 를 쓰면 `.cursor/rules/vibe.mdc` 에도.
 - `.gitignore` 에 `evidenceDir` 추가
+- `CLAUDE.md` (없으면 `AGENTS.md`) 에 교정 규칙 표가 없으면 만든다:
+
+  ```markdown
+  ## 규칙 ↔ 막는 곳
+
+  사람이 한 번 고쳐 준 실수는 다음엔 구조가 막는다. 같은 지적을 받으면 이 표에 줄을 더하고 막는 검사를 만든다.
+
+  | 규칙 | 막는 곳 |
+  |---|---|
+  ```
 
 ## 7. 검증
 
-1. `node "P/scripts/self-test.cjs"` — 임시 폴더에서 scaffold → TODO 상태 judge FAIL → 채운 뒤 judge PASS 를 확인하고 지운다.
-2. 서버가 설정돼 있으면 `node "P/scripts/bootstrap.cjs" launch --number 999 --slug setup-check --no-worktree` → `doctor --number 999` → `cleanup --number 999`.
+1. `node "P/extension/scripts/self-test.cjs"` — 임시 폴더에서 scaffold → TODO 상태 judge FAIL → 채운 뒤 judge PASS 를 확인하고 지운다.
+2. 서버가 설정돼 있으면 `node "P/extension/scripts/bootstrap.cjs" launch --number 999 --slug setup-check --no-worktree` → `doctor --number 999` → `cleanup --number 999`.
 
 끝 줄:
 

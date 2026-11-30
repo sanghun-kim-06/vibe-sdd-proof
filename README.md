@@ -4,7 +4,7 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.1 — 도구 동작 · self-test 통과. 새 프로젝트에서 `/vibe-setup` 부터 끝까지 도는 시험은 아직.
+> 상태: 0.2 — 빈 프로젝트 끝까지 시험 통과 (관문 · 역할 위임 포함). Spec Kit 확장으로 증명 레이어 분리.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
@@ -36,6 +36,24 @@ Claude Code:
 4. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
 5. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
 6. «됐다» → PR, «머지해» → 머지
+
+## 입구와 속
+
+| 층 | 무엇 | 누가 |
+|---|---|---|
+| **입구** (이 플러그인) | 말로 받기 · 단계 고르기 · 쉬운 질문과 확인 · 교정을 규칙으로 · 역할별 모델 | 사람은 명령어를 몰라도 된다 |
+| **속** (Spec Kit + vibe 확장) | specify → … → implement 는 Spec Kit. SC 형식 확인 · drive 뼈대 · 판정 · 보고서는 vibe 확장이 Spec Kit hook 으로 자동 | Spec Kit 만 쓰는 사람도 확장만 설치해 쓸 수 있다 |
+
+vibe 확장 hook: `after_specify` · `after_clarify` → SC 형식 확인, `after_tasks` → drive 뼈대 · 증거 phase, `after_implement` → 판정 · 보고서.
+
+Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
+
+## 교정을 규칙으로
+
+사람이 한 번 바로잡은 실수(관문에서 수정 · 의미 검토 어긋남 · 같은 실패 2회 · «틀렸어»)가 나오면 vibe-feature 가 한 문장만 묻는다:
+«다음부터 자동으로 막게 할까?» — 응이면 pstack `correct` 가 있으면 그것으로, 없으면 간이 절차로
+구조 › 검사기 › 테스트 › 규칙 문장 순으로 막는 곳을 만들고, 방금 실수에서 실패하는지 보인 뒤,
+`CLAUDE.md` 의 `## 규칙 ↔ 막는 곳` 표에 한 줄을 더한다.
 
 ## 사람이 판단하는 곳
 
@@ -80,7 +98,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 }
 ```
 
-현재값: `node tools/models.cjs --table`.
+현재값: `node .specify/extensions/vibe/tools/models.cjs --table`.
 
 ## 구성
 
@@ -91,19 +109,20 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `skills/vibe-doctor/` | 환경 점검 |
 | `skills/vibe-feature/` | 기능 루프 오케스트레이터 |
 | `agents/` | 역할 에이전트 — vibe-judge · vibe-builder · vibe-runner |
-| `tools/models.cjs` | 역할 → 모델 해석 |
-| `tools/parse-spec-sc.cjs` | spec.md 에서 `**SC-###**` 와 `[N/A: 이유]` 읽기 |
-| `tools/drive-scaffold.cjs` | SC 마다 TODO check 가 든 drive · 레시피 뼈대 |
-| `tools/evidence-report.cjs` | drive 가 쓰는 캡처 · check · `result.json` · `index.html` |
-| `tools/judge-sc-evidence.cjs` | spec ↔ 결과 대조 판정 |
-| `tools/resolve-auto-proof.cjs` | spec 번호로 drive 찾기 |
-| `tools/run-proof.cjs` | drive 실행 + 판정 한 번에 |
-| `scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (launch · status · doctor · cleanup) |
-| `scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |
-| `lib/config.cjs` | `vibe.config.json` 로더 |
+| `extension/` | **Spec Kit 확장 `vibe`** — `extension.yml` · `commands/` (hook 명령 3개) · 아래 도구 |
+| `extension/tools/models.cjs` | 역할 → 모델 해석 |
+| `extension/tools/parse-spec-sc.cjs` | spec.md 에서 `**SC-###**` 와 `[N/A: 이유]` 읽기 |
+| `extension/tools/drive-scaffold.cjs` | SC 마다 TODO check 가 든 drive · 레시피 뼈대 |
+| `extension/tools/evidence-report.cjs` | drive 가 쓰는 캡처 · check · `result.json` · `index.html` |
+| `extension/tools/judge-sc-evidence.cjs` | spec ↔ 결과 대조 판정 |
+| `extension/tools/resolve-auto-proof.cjs` | spec 번호로 drive 찾기 |
+| `extension/tools/run-proof.cjs` | 서버 재시작 · 준비 명령 · drive · 판정 한 번에 |
+| `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
+| `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |
+| `extension/lib/config.cjs` | `vibe.config.json` 로더 |
 | `templates/` | `vibe.config.json` 기본값 · 라우팅 규칙 |
 
-도구는 플러그인 안에 두고 `${CLAUDE_PLUGIN_ROOT}` 로 부른다. 사용자 레포에는 `vibe.config.json` 과 기능별 drive · 레시피만 남는다.
+`/vibe-setup` 이 확장을 프로젝트의 `.specify/extensions/vibe/` 로 설치한다. 이후 도구는 거기서 부른다. 사용자 레포에는 그 확장 · `vibe.config.json` · 기능별 drive · 레시피가 남는다.
 
 ## 판정 규칙
 

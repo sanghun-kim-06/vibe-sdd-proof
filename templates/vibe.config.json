@@ -28,6 +28,10 @@
     "env": {},
     "readyTimeoutSec": 60
   },
+  "proof": {
+    "prepare": [],
+    "restartServer": true
+  },
   "gates": {
     "plan": true
   },
