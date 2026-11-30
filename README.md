@@ -32,7 +32,7 @@ Claude Code:
 «이런 기능 만들어줘» 라고 말하면 `vibe-feature` 가:
 
 0. 헌법(원칙)이 비어 있으면 성격별 예시 · 질문 4개로 한 번 묻는다 (건너뛰기 가능). «헌법 고치자» 면 `speckit-constitution` 절차로 버전을 올려 개정한다
-1. 새 번호를 잡기 전에 중복·접점부터 — `specs/INDEX.md` 한 줄 목차를 읽고, 모자라면 일회용 `Explore` 1회(요약 2줄만 회수). 겹치면 worktree 를 만들기 전에 «기존 기능을 고칠까 / 새로 만들까» 를 묻는다
+1. 새 번호를 잡기 전에 중복·접점부터 — `specs/INDEX.md` · `docs/research/INDEX.md` 한 줄 목차를 읽고, 모자라면 일회용 `Explore` 1회(요약 2줄만 회수). 겹치면 worktree 를 만들기 전에 «기존 기능을 고칠까 / 새로 만들까» 를 묻는다. 조사해 둔 리서치 문서가 있으면 그 경로가 spec · plan 으로 바로 넘어간다
 2. 기능 전용 worktree · DB · 포트를 잡고
 3. Spec Kit: specify → clarify → plan → tasks → analyze → implement — 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 구현(builder)과 검증(judge)은 나눈다
 4. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
@@ -51,13 +51,27 @@ vibe 확장 hook: `after_specify` · `after_clarify` → SC 형식 확인, `afte
 
 Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
 
+## 리서치 (조사만 할 때)
+
+«리서치해줘» · «레퍼런스 찾아와» · «이 스타일 조사» · «조사해서 정리해줘» 는 `vibe-research` 가 맡는다.
+worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴더에서 문서 한 장으로 끝난다.
+
+1. `docs/research/INDEX.md` 부터 — 이미 조사한 것이 있는지 (`YYYY-MM-DD-slug.md: 한 줄`). 비슷한 문서가 있으면 쓰기 전에 «고칠까 / 새로 쓸까» 를 묻는다.
+2. 조사 — 공식 문서 · 원본 코드 · 실측 로그에 출처를 붙여서. 다음 기능이 그대로 참조할 값(디자인 토큰 · 폰트 스펙 · 프리셋 · 셰이더 파라미터)은 `## 추출 규격` 표로 따로 모은다.
+3. `docs/research/YYYY-MM-DD-<slug>.md` — 맨 위 네 줄: 결론 / 연결 위치 · 키워드 / 선택한 방식 · 추출 규격 / 버린 대안 · 주의점.
+4. `docs/research/INDEX.md` 에 한 줄 추가 (없으면 `# 리서치 목차`).
+5. 커밋 · 푸시는 말할 때만 — 끝에 한 줄로만 묻는다.
+
+남긴 문서는 `vibe-feature` 가 0-0 에서 찾아 judge 에 경로로 넘긴다 — spec · plan 이 그 문서의 결론 · 규격을 그대로 쓰고, 같은 조사를 다시 하지 않는다. `docs/research/` 가 없는 프로젝트는 첫 리서치 때 생긴다.
+
 ## 중복·접점과 INDEX
 
 기존 코드가 쌓인 프로젝트에 얹으면 제일 비싼 실수가 같은 화면을 두 번 만드는 것이다. 그래서 `vibe-feature` 는 **worktree · 브랜치를 만들기 전(0-0)** 에 확인한다.
 
 1. `specs/INDEX.md` — `NNN-slug: 한 줄 요약` 한 줄/기능 목차. 먼저 이것만 읽는다 (20개여도 20줄).
-2. 인덱스가 없거나 «설치 전부터 있던 코드» 를 못 지우면 — 일회용 `Explore` 서브에이전트 1회(읽기 전용). 돌려받는 것은 `중복 여부 · 관련 파일 경로 · 2줄 요약` 뿐, 코드 원문은 본진 컨텍스트에 들어오지 않는다.
-3. 겹치면 새 번호를 잡기 전에 «이미 있는 NNN-slug 를 고칠까 / 새로 만들까» 를 묻는다.
+2. `docs/research/INDEX.md` — 이미 조사해 둔 것 목차 (`YYYY-MM-DD-slug.md: 한 줄`). 인덱스 한 줄이 이번 요청과 닿으면 그 문서 하나만 열어 judge 에 경로로 넘긴다 — 조사가 spec · plan 으로 바로 이어지고, 에이전트가 같은 것을 다시 찾지 않는다.
+3. 인덱스가 없거나 «설치 전부터 있던 코드» 를 못 지우면 — 일회용 `Explore` 서브에이전트 1회(읽기 전용). 돌려받는 것은 `중복 여부 · 관련 파일 경로 · 2줄 요약` 뿐, 코드 원문은 본진 컨텍스트에 들어오지 않는다.
+4. 겹치면 새 번호를 잡기 전에 «이미 있는 NNN-slug 를 고칠까 / 새로 만들까» 를 묻는다.
 
 인덱스는 `6 보고` 에서 judge 가 한 줄을 만들고 `7 ship` 에서 runner 가 갱신한다 — 손으로 관리하지 않아도 최신으로 남는다.
 
@@ -85,7 +99,7 @@ Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
 | PR 을 만들기 전에 base 와의 충돌을 먼저 찾는다 | ship-check.cjs (git merge-tree) · self-test «main 과 충돌» |
 | PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature «출시» 절의 형식 |
 | 교정 질문은 처음 듣는 사람이 고를 수 있게 «무슨 일 · 그냥 두면 · 막으면 · 대가» 를 먼저 쓴다 | 판단 — 대화 문장은 검사기로 못 막음. vibe-feature 교정 절의 고정 형식 |
-| 새 기능은 worktree · 브랜치를 만들기 전에 `specs/INDEX.md` · 기존 코드부터 본다 (겹치면 «기존 기능을 고칠까» 먼저) | 판단 + 1회 Explore — vibe-feature «0-0 사전 확인» · vibe-judge 는 0-0 결과 없이 시작하지 않음 |
+| 새 기능은 worktree · 브랜치를 만들기 전에 `specs/INDEX.md` · `docs/research/INDEX.md` · 기존 코드부터 본다 (겹치면 «기존 기능을 고칠까» 먼저) | 판단 + 1회 Explore — vibe-feature «0-0 사전 확인» · vibe-judge 는 0-0 결과 없이 시작하지 않음 |
 | 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 생성(builder)과 검증(judge)은 나눈다 | 판단 — vibe-feature «단계 묶음» · agents/vibe-judge |
 
 ## 사람이 판단하는 곳
@@ -141,6 +155,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `.claude-plugin/` · `.cursor-plugin/` | 플러그인 · 마켓플레이스 매니페스트 |
 | `skills/vibe-setup/` | 온보딩 |
 | `skills/vibe-doctor/` | 환경 점검 |
+| `skills/vibe-research/` | 조사 → `docs/research/` 문서 한 장 · 목차 (`INDEX.md`) |
 | `skills/vibe-feature/` | 기능 루프 오케스트레이터 |
 | `agents/` | 역할 에이전트 — vibe-judge · vibe-builder · vibe-runner |
 | `extension/` | **Spec Kit 확장 `vibe`** — `extension.yml` · `commands/` (hook 명령 3개) · 아래 도구 |

@@ -148,7 +148,7 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 ## 6. 쓰기
 
 - 프로젝트 루트 `vibe.config.json` (있으면 바뀐 키만 갱신)
-- `P/templates/rules/routing.md` 한 줄을 `CLAUDE.md` 와 `AGENTS.md` 에 추가 (이미 있으면 생략, 기존 내용은 지우지 않음). Cursor 를 쓰면 `.cursor/rules/vibe.mdc` 에도.
+- `P/templates/rules/routing.md` 의 라우팅 줄들을 `CLAUDE.md` 와 `AGENTS.md` 에 추가 (한 줄씩, 이미 있는 줄은 생략, 기존 내용은 지우지 않음). Cursor 를 쓰면 `.cursor/rules/vibe.mdc` 에도.
 - `.gitignore` 에 `evidenceDir` 추가
 - `CLAUDE.md` (없으면 `AGENTS.md`) 에 교정 규칙 표가 없으면 만든다:
 

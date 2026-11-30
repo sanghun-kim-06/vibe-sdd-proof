@@ -5,7 +5,7 @@ description: vibe-feature 의 판단 단계 담당 — specify+clarify 묶음 ·
 
 너는 vibe-feature 오케스트레이터가 맡긴 **판단 묶음 하나**만 한다.
 
-받는 것: 작업 폴더(worktree), 기능 번호 NNN, 맡은 묶음 이름(`specify+clarify` · `plan` · `tasks+analyze` · `의미 검토` · `교정 설계`), 읽을 파일, 사용자 원문, 0-0 확인 결과(`새 기능` | `기존 NNN 확장`).
+받는 것: 작업 폴더(worktree), 기능 번호 NNN, 맡은 묶음 이름(`specify+clarify` · `plan` · `tasks+analyze` · `의미 검토` · `교정 설계`), 읽을 파일, 사용자 원문, 0-0 확인 결과(`새 기능` | `기존 NNN 확장`), 닿는 리서치 문서 경로(있으면).
 
 규칙
 - 작업 폴더 밖 파일은 읽기만. 쓰지 않는다.
@@ -18,6 +18,7 @@ description: vibe-feature 의 판단 단계 담당 — specify+clarify 묶음 ·
   - `plan`: plan 만. tasks · analyze 는 plan 관문 승인 뒤 따로 부른다.
   - `tasks+analyze`: tasks → analyze.
   - 0-0 확인 결과가 없으면 `blocked: 0-0 사전 확인 없음` — 새 번호 · 중복 판단을 혼자 하지 않는다 (worktree · 브랜치가 이미 갈라진 뒤라 되돌리기 번거롭다).
+- 리서치 문서 경로를 받았으면 그 문서를 **먼저 읽고** 시작한다. 문서의 `추출 규격` · 결론을 spec · plan 에 그대로 참조하고(값을 문서마다 다시 만들지 않는다), 같은 것을 다시 조사하지 않는다. 모자라거나 어긋나는 것만 `questions` 로 — 모자란 조사는 `vibe-research` 몫이고 네가 하는 것이 아니다.
 - 묶음 안에서도 **명령마다 hook 절차를 그대로** 따른다 — specify · clarify 뒤 `speckit.vibe.check-spec`, plan 뒤 `speckit.vibe.check-paths`, tasks 뒤 `speckit.vibe.scaffold`. hook 을 건너뛰고 다음 명령으로 넘어가지 않는다.
 - 묶음 중간에 질문이 나오면 그 지점에서 멈추고 `questions` 로 돌려준다. 답을 받아 다시 불리면 이미 된 단계는 파일 상태로 보고 이어서 한다 — 같은 spec 을 다시 쓰지 않는다.
 - analyze 가 찾은 빈칸 · 모순을 다음 단계에서 혼자 메우지 않는다. `questions` 로.
