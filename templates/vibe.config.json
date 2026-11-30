@@ -1,10 +1,36 @@
 {
-  "worktreeRoot": "../wt-{NNN}",
-  "branch": "plan/{NNN}-{slug}",
-  "db": { "name": "app_{NNN}_test", "create": "", "migrate": "" },
-  "server": { "start": "", "healthz": "/healthz", "portBase": 8100, "forbiddenPorts": [] },
   "specsDir": "specs",
   "featuresDir": "verify/features",
   "drivesDir": "verify/drives",
-  "evidenceDir": "verify-out"
+  "evidenceDir": "verify-out",
+  "testReports": {
+    "vitest": "verify-out/sc-vitest.json",
+    "pytest": "verify-out/sc-pytest.json"
+  },
+  "playwright": {
+    "modulePaths": [],
+    "channel": "",
+    "locale": ""
+  },
+  "worktree": {
+    "enabled": true,
+    "root": "../{repo}-{NNN}",
+    "branch": "plan/{NNN}-{slug}",
+    "base": "origin/main"
+  },
+  "server": {
+    "start": "",
+    "cwd": ".",
+    "healthz": "/healthz",
+    "portBase": 8100,
+    "forbiddenPorts": [],
+    "env": {},
+    "readyTimeoutSec": 60
+  },
+  "db": {
+    "name": "",
+    "create": "",
+    "migrate": "",
+    "seed": ""
+  }
 }

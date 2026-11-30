@@ -4,7 +4,9 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 골격. 스크립트는 아직 옮기는 중.
+> 상태: 0.1 — 도구 동작 · self-test 통과. 새 프로젝트에서 `/vibe-setup` 부터 끝까지 도는 시험은 아직.
+>
+> 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
 ## 설치
 
@@ -43,11 +45,32 @@ Claude Code:
 | `skills/vibe-setup/` | 온보딩 |
 | `skills/vibe-doctor/` | 환경 점검 |
 | `skills/vibe-feature/` | 기능 루프 오케스트레이터 |
-| `tools/` | parse-spec-sc · drive-scaffold · evidence-report · judge-sc-evidence (이식 예정) |
-| `scripts/` | bootstrap (이식 예정) |
+| `tools/parse-spec-sc.cjs` | spec.md 에서 `**SC-###**` 와 `[N/A: 이유]` 읽기 |
+| `tools/drive-scaffold.cjs` | SC 마다 TODO check 가 든 drive · 레시피 뼈대 |
+| `tools/evidence-report.cjs` | drive 가 쓰는 캡처 · check · `result.json` · `index.html` |
+| `tools/judge-sc-evidence.cjs` | spec ↔ 결과 대조 판정 |
+| `tools/resolve-auto-proof.cjs` | spec 번호로 drive 찾기 |
+| `tools/run-proof.cjs` | drive 실행 + 판정 한 번에 |
+| `scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (launch · status · doctor · cleanup) |
+| `scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |
+| `lib/config.cjs` | `vibe.config.json` 로더 |
 | `templates/` | `vibe.config.json` 기본값 · 라우팅 규칙 |
 
-도구는 플러그인 안에 두고 `${CLAUDE_PLUGIN_ROOT}` 로 부른다. 사용자 레포에는 설정과 기능별 drive 만 남는다.
+도구는 플러그인 안에 두고 `${CLAUDE_PLUGIN_ROOT}` 로 부른다. 사용자 레포에는 `vibe.config.json` 과 기능별 drive · 레시피만 남는다.
+
+## 판정 규칙
+
+| 실패 | 조건 |
+|---|---|
+| 증명 없음 | spec 의 SC 중 check 가 없는 것 |
+| 엉뚱한 SC | spec 에 없는 SC id |
+| 수단 이상 | via 가 `screen` · `test` · `na` 가 아님 |
+| 구현 중 N/A | spec 에 `[N/A: …]` 가 없는데 na |
+| 캡처 없음 | screen 인데 `shots[]` PNG 가 결과 폴더에 없음 |
+| 테스트 못 찾음 · 실패 | test 인데 vitest/pytest JSON 리포트에 SC id 테스트가 없거나 실패 |
+| 미완 | TODO 가 남았거나 ok:false |
+
+테스트 리포트 경로는 `testReports` 설정 (`{runId}` 치환 가능) 또는 check 의 `testReport`.
 
 ## 판정이 못 하는 것
 

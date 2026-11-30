@@ -5,12 +5,19 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 
 # vibe-doctor
 
-> 상태: 뼈대.
+`P` = 이 플러그인 루트 (`${CLAUDE_PLUGIN_ROOT}`). 읽기만 한다. 고치지 않는다.
 
-읽기만 한다. 결과 표: 항목 / ok·fail / 고치는 법(명령 또는 `/vibe-setup`).
+| 항목 | 확인 |
+|---|---|
+| git | `git --version` · 저장소 안인지 |
+| gh | `gh auth status` |
+| node ≥ 18 | `node --version` |
+| uv | `uv --version` |
+| Spec Kit | `.specify/` 있음 · `/speckit-*` 스킬 있음 |
+| 설정 | `vibe.config.json` 있음 · JSON 파싱됨 · `specsDir` 실재 |
+| 라우팅 | `CLAUDE.md` 또는 `AGENTS.md` 에 vibe-feature 라우팅 줄 |
+| playwright | 서버가 설정된 경우만: 프로젝트에서 `require('playwright')` 됨 |
+| 진행 중 기능 | `node "P/scripts/bootstrap.cjs" status --number <N>` (stateDir 의 *.json 마다) → `doctor` |
+| 판정기 | `node "P/scripts/self-test.cjs"` |
 
-- 도구: git · gh 로그인 · node · uv
-- Spec Kit: `.specify/` · 스킬
-- `vibe.config.json` 있음 · 스키마 맞음 · 가리키는 폴더 실재
-- 서버 기동 명령 실행 가능 · healthz 응답 (설정된 경우)
-- judge 셀프 테스트 (예시 spec)
+출력: 항목 / ok·fail / 고치는 법 (명령 한 줄 또는 `/vibe-setup`).
