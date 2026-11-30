@@ -8,7 +8,7 @@
 //   <drivesDir>/drive-<id>.cjs     SC 마다 TODO check. 채우기 전엔 judge 실패.
 const fs = require('fs');
 const path = require('path');
-const { loadConfig, PLUGIN_ROOT } = require('../lib/config.cjs');
+const { loadConfig } = require('../lib/config.cjs');
 const { parseSpecSc, guessVia } = require('./parse-spec-sc.cjs');
 
 const args = process.argv.slice(2);
@@ -70,7 +70,7 @@ ${scList.map((sc) => (sc.na
 ## 돌리기
 
 \`\`\`text
-node "\${VIBE_PLUGIN_ROOT}/tools/run-proof.cjs" --specs ${specs}
+node .specify/extensions/vibe/tools/run-proof.cjs --specs ${specs}
 \`\`\`
 `;
 
@@ -89,7 +89,8 @@ const checkBlocks = scList.map((sc) => {
 const js = `#!/usr/bin/env node
 // ${title} — spec ${specs} 의 SC 증명 drive. TODO 를 채우기 전엔 judge 실패.
 const path = require('path');
-const PLUGIN = process.env.VIBE_PLUGIN_ROOT || ${JSON.stringify(PLUGIN_ROOT)};
+// 프로젝트에 설치된 vibe 확장 (상대경로 — 내 PC 경로를 파일에 남기지 않는다). run-proof 는 VIBE_PLUGIN_ROOT 를 넣어 준다.
+const PLUGIN = process.env.VIBE_PLUGIN_ROOT || path.resolve(__dirname, ${JSON.stringify(path.relative(path.dirname(drivePath), cfg.abs('.specify/extensions/vibe')).replace(/\\/g, '/'))});
 const { parseSpecSc } = require(path.join(PLUGIN, 'tools/parse-spec-sc.cjs'));
 const { loadChromium, launchOpts, contextOpts, resolveOut, createEvidence } = require(path.join(PLUGIN, 'tools/evidence-report.cjs'));
 

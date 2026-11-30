@@ -66,6 +66,7 @@ try {
   expect('SC 마다 check 블록', ['SC-001', 'SC-002', 'SC-003', 'SC-004'].every((id) => js.includes(`sc: '${id}'`)));
   const resolved = JSON.parse(node('tools/resolve-auto-proof.cjs', ['--specs', specs]).stdout);
   expect('resolve 가 drive 찾음', resolved.length === 1 && resolved[0].featureId === 'demo');
+  expect('scaffold 한 drive · 레시피에 절대경로 없음', node('tools/check-paths.cjs', ['--specs', specs]).status === 0);
 
   // 3. TODO 그대로 → FAIL
   writeResult([

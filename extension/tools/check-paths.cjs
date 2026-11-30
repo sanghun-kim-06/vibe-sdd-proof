@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 기능 문서(spec · plan · tasks · quickstart …)에 박힌 절대경로를 찾는다.
+// 기능 문서(spec · plan · tasks · quickstart …)와 그 기능의 증명 레시피 · drive 에 박힌 절대경로를 찾는다.
 //
 //   node tools/check-paths.cjs --specs 002-greeting
 //
@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadConfig } = require('../lib/config.cjs');
+const { resolveAutoProof } = require('./resolve-auto-proof.cjs');
 
 const VIBE = '.specify/extensions/vibe';
 
@@ -32,25 +33,32 @@ function checkPaths(specsDirName, cfg = loadConfig()) {
   const name = String(specsDirName).replace(/\\/g, '/').replace(/^.*\//, '');
   const dir = path.join(cfg.abs(cfg.specsDir), name);
   if (!fs.existsSync(dir)) throw new Error(`기능 폴더 없음: ${dir}`);
-  const hits = [];
+  const files = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith('.md')) {
-        fs.readFileSync(p, 'utf8').split(/\r?\n/).forEach((line, i) => {
-          if (/https?:\/\//.test(line) && !/[A-Za-z]:[\\/]|\/[a-z]\//.test(line.replace(/https?:\/\/\S+/g, ''))) return;
-          const clean = line.replace(/https?:\/\/\S+/g, '');
-          for (const { re, what } of PATTERNS) {
-            for (const m of clean.matchAll(re)) {
-              hits.push({ file: path.relative(cfg.root, p).replace(/\\/g, '/'), line: i + 1, path: m[0], what, use: suggest(m[0]) });
-            }
-          }
-        });
-      }
+      else if (e.name.endsWith('.md')) files.push(p);
     }
   };
   walk(dir);
+  // 이 기능의 증명 레시피 · drive 도 (커밋되는 파일이라 내 PC 경로가 남으면 안 된다)
+  for (const f of resolveAutoProof(name, cfg)) {
+    files.push(cfg.abs(f.featureMd));
+    if (fs.existsSync(cfg.abs(f.drive))) files.push(cfg.abs(f.drive));
+  }
+
+  const hits = [];
+  for (const p of files) {
+    fs.readFileSync(p, 'utf8').split(/\r?\n/).forEach((line, i) => {
+      const clean = line.replace(/https?:\/\/\S+/g, '');
+      for (const { re, what } of PATTERNS) {
+        for (const m of clean.matchAll(re)) {
+          hits.push({ file: path.relative(cfg.root, p).replace(/\\/g, '/'), line: i + 1, path: m[0], what, use: suggest(m[0]) });
+        }
+      }
+    });
+  }
   return hits;
 }
 
