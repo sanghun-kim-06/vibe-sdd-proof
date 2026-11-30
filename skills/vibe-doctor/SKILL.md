@@ -19,6 +19,7 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 | 교정 표 | `CLAUDE.md` 또는 `AGENTS.md` 에 `## 규칙 ↔ 막는 곳` |
 | pstack | 있으면 correct 를 pstack 으로 (없어도 ok) |
 | 설정 | `vibe.config.json` 있음 · JSON 파싱됨 · `specsDir` 실재 |
+| 인덱스 | `specs/INDEX.md` 있으면 `specs/NNN-*` 폴더 수와 줄 수를 비교 — 다르면 한 줄만 알림 (고치지 않음) |
 | 모델 | `node X/tools/models.cjs --table` 이 에러 없이 나옴 |
 | 라우팅 | `CLAUDE.md` 또는 `AGENTS.md` 에 vibe-feature 라우팅 줄 |
 | playwright | 서버가 설정된 경우만: 프로젝트에서 `require('playwright')` 됨 |

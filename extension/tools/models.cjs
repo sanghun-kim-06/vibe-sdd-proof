@@ -10,7 +10,7 @@ try {
   const m = resolveModels(cfg);
   if (process.argv.includes('--table')) {
     console.log(`host: ${m.host} · budget: ${m.budget}`);
-    console.log(`judgment  ${m.judgment}   specify · clarify · plan · tasks · analyze · SC 수단 정하기 · 리뷰`);
+    console.log(`judgment  ${m.judgment}   0-0 중복 확인 · specify+clarify · plan · tasks+analyze · SC 수단 정하기 · 의미 검토`);
     console.log(`build     ${m.build}   implement · 테스트 · drive 채우기`);
     console.log(`run       ${m.run}   bootstrap · scaffold · 테스트/증거 실행 · PR`);
     if (m.host === 'claude-code') {
