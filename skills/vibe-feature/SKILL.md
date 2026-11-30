@@ -1,6 +1,6 @@
 ---
 name: vibe-feature
-description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — 전용 worktree · 포트 → Spec Kit (specify → clarify → plan → tasks → analyze → implement) → SC별 증명 보고서 → «됐다» 면 PR. 사람은 쉬운 질문과 확인에만 답한다. 지적을 받으면 다시 안 생기게 구조로 막을지 묻는다. "만들어줘", "이런 기능 가능?", "기능 추가", "바이브" 에 쓴다.
+description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — 중복·접점 확인 → 전용 worktree · 포트 → Spec Kit (specify → clarify → plan → tasks → analyze → implement, 맥락이 이어지는 앞단은 묶어서) → SC별 증명 보고서 → «됐다» 면 PR. 사람은 쉬운 질문과 확인에만 답한다. 지적을 받으면 다시 안 생기게 구조로 막을지 묻는다. "만들어줘", "이런 기능 가능?", "기능 추가", "바이브" 에 쓴다.
 ---
 
 # vibe-feature — 입구
@@ -18,6 +18,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 
 - 관문이 아닌 단계는 묻지 않는다. 끝날 때 한 줄: `[vibe NNN] <단계> 완료 (<모델>) → <파일>`
 - 멈추는 때 (Spec Kit 이 사람에게 맡긴 지점):
+  0. 0-0 에서 겹치는 기능 · 기존 접점을 찾았을 때 (기존 고치기 / 새로 만들기)
   1. specify 의 `[NEEDS CLARIFICATION]` (최대 3)
   2. clarify 질문 (최대 5)
   3. **spec 관문 — 필수, 끌 수 없음**
@@ -29,8 +30,39 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 질문은 AskUserQuestion, 선택지 + 추천. 전문 용어 대신 사용자가 화면에서 보게 될 말로.
 - 헌법(프로젝트 원칙)이 비어 있으면 기능 하나에 **한 번만** 묻는다 (아래 «헌법»). 거절 · 침묵이면 이번 기능은 그대로 진행하고 다시 묻지 않는다.
 - 관문은 명시적 승인으로만 통과. 침묵 · 다른 이야기 · 에이전트 요약은 승인이 아니다.
-- 한 에이전트 호출에 Spec Kit 단계 하나만.
+- **맥락이 이어지는 단계는 한 judge 호출로 묶는다** (아래 «단계 묶음»). 관문 · 생성/검증 경계는 넘지 않는다.
 - 커밋 · 푸시 · PR · 머지는 사용자가 말할 때만.
+
+## 0-0 사전 확인 (중복·접점)
+
+새 기능 번호를 잡기 전에 «이미 있는가» 부터 본다. 기존 코드가 쌓인 프로젝트에 얹으면 제일 비싼 실수가 같은 화면을 두 번 만드는 것이고, `0 준비`(`bootstrap.cjs launch`) 뒤에는 worktree · 브랜치 · DB · 포트가 이미 생겨 되돌리기가 번거롭다. 그래서 **`0 준비` 앞에서** 확인한다.
+
+1. **`specs/INDEX.md` 를 먼저 읽는다** (있으면). `NNN-slug: 한 줄 요약` 한 줄/기능이라 20개여도 20줄 — 컨텍스트를 거의 먹지 않는다.
+2. 인덱스가 없거나, 인덱스만으로 «설치 전부터 있던 코드» · 이번 요청과 겹치는 곳을 지울 수 없으면 **일회용 `Explore` 서브에이전트 1회** (읽기 전용, 프로젝트 루트). 빈 프로젝트(`specs/` 도 소스도 없음)면 띄우지 않고 결과를 `새 기능` 으로 두고 바로 0 준비로.
+   - 시킬 것: `specs/` 와 소스에서 이번 요청과 같은 일을 하는 기능 · 이번 요청이 붙을 자리를 찾아라.
+   - 돌려받을 것: **`중복 여부 · 관련 파일 경로 · 2줄 요약` 만**. 코드 원문 · 검색 로그는 받지 않는다 (본진 컨텍스트에 남기지 않는다). 코드가 필요하면 받은 경로로 직접 읽는다.
+3. 겹치는 기능 · 접점이 있으면 **아무것도 만들기 전에** 묻는다 (AskUserQuestion):
+   - «이미 있는 `NNN-slug` 를 고칠까 (추천)» → 그 기능의 worktree · 브랜치에서 spec 을 고치는 흐름. 새 번호 · 새 worktree 를 만들지 않는다.
+   - «새 기능으로 만들까» → 아래 0 준비로.
+4. 겹침이 없으면 한 줄 남기고 넘어간다: `[vibe] 중복 없음 — INDEX n줄 · 기존 접점 m곳` (인덱스가 없었으면 `INDEX 없음 → Explore 1회`).
+5. 확인 결과(`새 기능` 또는 `기존 NNN 확장`)를 judge 에게 넘기는 것에 한 줄로 붙인다 — judge 는 이 줄이 없으면 시작하지 않는다.
+
+## 단계 묶음
+
+Spec Kit 단계를 하나씩 새 에이전트로 끊으면 같은 맥락(spec → plan → tasks)을 매번 다시 읽는다. **맥락이 이어지는 앞단만** 한 번의 judge 호출로 묶는다.
+
+| 묶음 | 한 번의 judge 호출 | 그 안에서 멈추는 곳 |
+|---|---|---|
+| 1–2 | `1 specify` → `2 clarify` | `[NEEDS CLARIFICATION]` · clarify 질문 — `questions` 로 돌려주면 네가 묻고, 답을 붙여 같은 역할에 다시 |
+| 3 (`gates.plan` 켬, 기본) | `3 plan` | **plan 관문** — 승인 뒤 따로 `3-T tasks` + `4 analyze` 한 호출 |
+| 3-T–4 | `3-T tasks` → `4 analyze` | analyze 가 고칠 것을 내면 고칠지 |
+| 3–4 (`gates.plan` 끔) | `3 plan` → `3-T tasks` → `4 analyze` | analyze 가 고칠 것을 내면 고칠지 |
+
+- 경계는 **사람이 판단하는 곳**(관문 · 질문)이다. 관문을 넘어 다음 묶음까지 한 호출로 가지 않는다 — 관문은 명시적 승인으로만 통과.
+- **생성과 검증은 묶지 않는다**: `5 implement` 는 `vibe-builder`, `6 보고` 의 SC 표 의미 검토는 `vibe-judge`. 한 호출에 넣지 않는다.
+- 묶음 호출에서도 **명령마다 hook 절차를 그대로** 따른다 — `speckit.vibe.check-spec`(specify · clarify) · `speckit.vibe.check-paths`(plan) · `speckit.vibe.scaffold`(tasks). hook 을 건너뛰고 다음 명령으로 넘어가지 않는다.
+- 묶음 중간에 멈췄다가 다시 부를 때는 **이미 된 단계를 다시 하지 않는다** — 파일 상태를 보고 이어서 (spec 을 다시 쓰지 않는다).
+- 넘길 때 맡은 묶음을 단계 이름으로 적는다 (`specify+clarify` · `plan` · `tasks+analyze`) + «묶음 밖으로 나가지 말 것».
 
 ## 관문 출력
 
@@ -65,12 +97,12 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 
 | 역할 | 에이전트 | 맡는 것 |
 |---|---|---|
-| judgment | `vibe-judge` | specify · clarify · plan · tasks · analyze · 의미 검토 · 교정 설계 |
+| judgment | `vibe-judge` | specify+clarify · plan · tasks+analyze · 의미 검토 · 교정 설계 |
 | build | `vibe-builder` | implement (drive TODO 포함) · 교정 검사 만들기 |
 | run | `vibe-runner` | bootstrap · 증명 다시 돌리기 · PR |
 
 - Claude Code: Agent 도구, `subagent_type` = 에이전트, `model` = 역할 값. Cursor: Task 도구, `model` = slug. `inherit` 이면 `model` 생략. 모델 호출 실패 시 한 번만 `inherit` 으로 다시, 최종 출력에 적음.
-- 넘길 것: worktree 절대경로 · NNN · 단계 · 읽을 파일 · (specify) 사용자 원문 그대로 · `.claude/skills/speckit-<단계>/SKILL.md` 를 읽고 **그 안의 hook 절차까지** 그대로 따르라는 말.
+- 넘길 것: worktree 절대경로 · NNN · 맡은 묶음 이름 · 0-0 확인 결과(`새 기능` | `기존 NNN 확장`) · 읽을 파일 · (specify) 사용자 원문 그대로 · `.claude/skills/speckit-<단계>/SKILL.md` 를 읽고 **그 안의 hook 절차까지** 그대로 따르라는 말.
 - 에이전트는 사용자에게 묻지 못한다. `questions` 가 오면 네가 묻고, 답을 붙여 같은 역할에 다시.
 - 판정은 hook 이 낸 `JUDGE PASS/FAIL` 로만. 에이전트 요약을 믿지 않는다.
 
@@ -78,18 +110,17 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 
 | 순서 | 역할 | 할 일 |
 |---|---|---|
+| 0-0 사전 확인 | 너 (+ Explore 1회) | 새 번호를 잡기 전에 `specs/INDEX.md` → 모자라면 일회용 `Explore` 1회. 겹치면 만들기 전에 «기존 기능을 고칠까 / 새로 만들까» (위 «0-0 사전 확인») |
 | 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서 |
 | 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. 정하자면 `vibe-setup` «2-3. 헌법» 의 예시 · 질문 그대로 채운다 (아래 «헌법») |
-| 1 specify | judgment → 너 | Spec Kit specify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음). hook 이 SC 형식 확인 |
-| 2 clarify | judgment → 너 | 따로 한 번 더. 모호성 질문을 받아 네가 묻고, 답을 judge 가 반영 |
+| 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음). hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
 | 2-G | 너 | spec 관문 |
 | 3 plan | judgment | Spec Kit plan + «SC 증명 수단» 표. 화면 증명은 vibe drive(`ev.shot`)로만, 자체 drive · 고정 캡처 경로 금지 |
-| 3-G | 너 | plan 관문 (`gates.plan`) |
-| 3-T tasks | judgment | Spec Kit tasks. hook 이 drive 뼈대와 증거 phase 를 넣는다 |
-| 4 analyze | judgment → 너 | 읽기만. 고칠 것이 있으면 고칠지 묻는다. judge 가 스스로 메우지 않는다 |
+| 3-G | 너 | plan 관문 (`gates.plan`) — 끄면 3-T · 4 analyze 와 한 호출 |
+| 3-T–4 | judgment → 너 | 한 번의 호출로 Spec Kit tasks → analyze. tasks hook 이 drive 뼈대와 증거 phase 를 넣는다. analyze 는 읽기만 — 고칠 것이 있으면 고칠지 묻는다. judge 가 스스로 메우지 않는다 |
 | 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement (증거 phase 의 drive TODO 포함). 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |
-| 6 보고 | judgment → 너 | judge 에 보고서 SC 표 의미 검토. 어긋남이 있으면 보여 주고 고칠지 묻는다 → 교정 순간 |
-| 7 ship | run → 너 | «됐다» → 아래 «출시» 순서. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
+| 6 보고 | judgment → 너 | judge 에 보고서 SC 표 의미 검토 + `specs/INDEX.md` 에 넣을 한 줄. 어긋남이 있으면 보여 주고 고칠지 묻는다 → 교정 순간 |
+| 7 ship | run → 너 | «됐다» → `specs/INDEX.md` 갱신 → 아래 «출시» 순서. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
 
 ## 헌법 (프로젝트 원칙)
 
@@ -119,13 +150,14 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 
 runner 에게 이 순서 그대로. 앞이 실패하면 멈추고 너에게 돌아온다.
 
-1. `node X/tools/ship-check.cjs` — `SHIP FAIL` 이면 push · PR 하지 않는다.
+1. `specs/INDEX.md` 갱신 — 6 보고에서 judge 가 준 한 줄로 `NNN-<slug>: <한 줄 요약>`. 같은 NNN 줄이 있으면 고치고, 없으면 번호 순 자리에 넣는다. 파일이 없으면 `# 기능 목차` 한 줄 + 빈 줄 뒤에 쓴다.
+2. `node X/tools/ship-check.cjs` — `SHIP FAIL` 이면 push · PR 하지 않는다.
    - «vibe 확장 파일을 바꿨다» → 확장은 main 에서만. 이 브랜치의 확장 파일을 main 쪽으로 되돌린다 (`git checkout <base> -- .specify/extensions .specify/extensions.yml .claude/skills/speckit-vibe-*`).
    - «합치면 충돌» → builder 에 `git merge <base>` 와 충돌 풀기를 맡긴다. vibe 확장 파일은 base 쪽으로. 풀고 나면 증명(`/speckit.vibe.proof`)을 다시 돌린다.
-   - 다시 1. 같은 실패 2회면 사용자에게.
-2. 커밋 (메시지는 Conventional Commits, 끝에 프로젝트의 공동 작성자 줄 규칙이 있으면 따름)
-3. `git push -u origin <브랜치>`
-4. `gh pr create --base <base> --head <브랜치> --title "<feat(NNN): 한 줄>" --body-file <임시 파일>` — 본문은 파일로 쓰고 넘긴다 (셸 문자열 금지). 본문 형식:
+   - 다시 2. 같은 실패 2회면 사용자에게.
+3. 커밋 (메시지는 Conventional Commits, 끝에 프로젝트의 공동 작성자 줄 규칙이 있으면 따름)
+4. `git push -u origin <브랜치>`
+5. `gh pr create --base <base> --head <브랜치> --title "<feat(NNN): 한 줄>" --body-file <임시 파일>` — 본문은 파일로 쓰고 넘긴다 (셸 문자열 금지). 본문 형식:
    ```markdown
    <한 줄 요약 — 사용자가 화면에서 하게 되는 일>
 
@@ -140,7 +172,7 @@ runner 에게 이 순서 그대로. 앞이 실패하면 멈추고 너에게 돌�
    ## 사람이 확인한 것
    spec 관문 · plan 관문 · 질문 n개 (단계별 개수) · 이번에 막은 규칙 n건
    ```
-5. `gh pr view --json url,mergeable` — `CONFLICTING` 이면 1 로 (그 사이 base 가 움직였다).
+6. `gh pr view --json url,mergeable` — `CONFLICTING` 이면 2 로 (그 사이 base 가 움직였다).
 
 ## 교정을 규칙으로 (correct)
 

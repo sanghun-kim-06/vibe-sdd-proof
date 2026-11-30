@@ -32,12 +32,13 @@ Claude Code:
 «이런 기능 만들어줘» 라고 말하면 `vibe-feature` 가:
 
 0. 헌법(원칙)이 비어 있으면 성격별 예시 · 질문 4개로 한 번 묻는다 (건너뛰기 가능). «헌법 고치자» 면 `speckit-constitution` 절차로 버전을 올려 개정한다
-1. 기능 전용 worktree · DB · 포트를 잡고
-2. Spec Kit: specify → clarify(질문 있을 때만 멈춤) → plan → tasks → analyze → implement
-3. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
-4. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
-5. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
-6. «됐다» → 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에), «머지해» → 머지
+1. 새 번호를 잡기 전에 중복·접점부터 — `specs/INDEX.md` 한 줄 목차를 읽고, 모자라면 일회용 `Explore` 1회(요약 2줄만 회수). 겹치면 worktree 를 만들기 전에 «기존 기능을 고칠까 / 새로 만들까» 를 묻는다
+2. 기능 전용 worktree · DB · 포트를 잡고
+3. Spec Kit: specify → clarify → plan → tasks → analyze → implement — 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 구현(builder)과 검증(judge)은 나눈다
+4. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
+5. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
+6. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
+7. «됐다» → `specs/INDEX.md` 한 줄 갱신 · 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에), «머지해» → 머지
 
 ## 입구와 속
 
@@ -49,6 +50,21 @@ Claude Code:
 vibe 확장 hook: `after_specify` · `after_clarify` → SC 형식 확인, `after_plan` → 절대경로 확인, `after_tasks` → drive 뼈대 · 증거 phase · 절대경로 확인, `after_implement` → 판정 · 보고서.
 
 Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
+
+## 중복·접점과 INDEX
+
+기존 코드가 쌓인 프로젝트에 얹으면 제일 비싼 실수가 같은 화면을 두 번 만드는 것이다. 그래서 `vibe-feature` 는 **worktree · 브랜치를 만들기 전(0-0)** 에 확인한다.
+
+1. `specs/INDEX.md` — `NNN-slug: 한 줄 요약` 한 줄/기능 목차. 먼저 이것만 읽는다 (20개여도 20줄).
+2. 인덱스가 없거나 «설치 전부터 있던 코드» 를 못 지우면 — 일회용 `Explore` 서브에이전트 1회(읽기 전용). 돌려받는 것은 `중복 여부 · 관련 파일 경로 · 2줄 요약` 뿐, 코드 원문은 본진 컨텍스트에 들어오지 않는다.
+3. 겹치면 새 번호를 잡기 전에 «이미 있는 NNN-slug 를 고칠까 / 새로 만들까» 를 묻는다.
+
+인덱스는 `6 보고` 에서 judge 가 한 줄을 만들고 `7 ship` 에서 runner 가 갱신한다 — 손으로 관리하지 않아도 최신으로 남는다.
+
+## 단계 묶음
+
+맥락이 이어지는 앞단은 한 에이전트 호출로 묶는다 — `1 specify + 2 clarify`, `3 plan → 관문 → 3-T tasks + 4 analyze` (`gates.plan` 을 끄면 `plan + tasks + analyze` 한 번).
+경계는 사람이 판단하는 곳(관문 · 질문)이고, **생성(`vibe-builder`)과 검증(`vibe-judge`)은 묶지 않는다**.
 
 ## 교정을 규칙으로
 
@@ -69,6 +85,8 @@ Spec Kit 만 쓸 때: `specify extension add --dev <이 저장소>/extension`
 | PR 을 만들기 전에 base 와의 충돌을 먼저 찾는다 | ship-check.cjs (git merge-tree) · self-test «main 과 충돌» |
 | PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature «출시» 절의 형식 |
 | 교정 질문은 처음 듣는 사람이 고를 수 있게 «무슨 일 · 그냥 두면 · 막으면 · 대가» 를 먼저 쓴다 | 판단 — 대화 문장은 검사기로 못 막음. vibe-feature 교정 절의 고정 형식 |
+| 새 기능은 worktree · 브랜치를 만들기 전에 `specs/INDEX.md` · 기존 코드부터 본다 (겹치면 «기존 기능을 고칠까» 먼저) | 판단 + 1회 Explore — vibe-feature «0-0 사전 확인» · vibe-judge 는 0-0 결과 없이 시작하지 않음 |
+| 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 생성(builder)과 검증(judge)은 나눈다 | 판단 — vibe-feature «단계 묶음» · agents/vibe-judge |
 
 ## 사람이 판단하는 곳
 
@@ -76,6 +94,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 
 | 지점 | 무엇을 |
 |---|---|
+| 0-0 중복·접점 | 겹치는 기능·기존 접점이 있으면 «기존 기능을 고칠까 / 새로 만들까» — worktree 를 만들기 전 |
 | specify | `[NEEDS CLARIFICATION]` 질문 (최대 3) |
 | clarify | 모호성 질문 (최대 5, 하나씩) |
 | **spec 관문** | SC · 요구사항 · 에이전트가 정한 가정을 보고 승인 — **필수** |
@@ -92,7 +111,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 
 | 역할 | 에이전트 | 단계 | medium(기본) |
 |---|---|---|---|
-| judgment | `vibe-judge` | specify · clarify · plan · tasks · analyze · 의미 검토 | opus |
+| judgment | `vibe-judge` | specify+clarify · plan · tasks+analyze · 의미 검토 | opus |
 | build | `vibe-builder` | implement · 테스트 · drive 채우기 | sonnet |
 | run | `vibe-runner` | bootstrap · scaffold · 테스트/증거 실행 · PR | haiku |
 
