@@ -20,11 +20,11 @@ description: 구어체 기능 요청을 받아 전용 worktree · DB · 포트 �
 | 순서 | 할 일 |
 |---|---|
 | 0 Bootstrap | 다음 번호 NNN (`specs/` 의 최대 번호 + 1). `node "P/scripts/bootstrap.cjs" launch --number NNN --slug <slug>` → 출력의 `worktree` 로 이동, 이후 모든 작업은 거기서 |
-| 1 Specify | `/speckit-specify` 에 사용자 말 그대로. Success Criteria 는 `- **SC-001**: …` 형식. 자동화 못 하는 SC 는 사람이 정해 `[N/A: 이유]` |
+| 1 Specify | `/speckit-specify` 에 사용자 말 그대로. 번호는 bootstrap 과 같은 NNN, 짧은 이름은 slug 로 (Spec Kit 스크립트 `--number NNN --short-name <slug>`; 브랜치는 이미 있으니 새로 만들지 않는다). Success Criteria 는 `- **SC-001**: …` 형식. 자동화 못 하는 SC 는 사람이 정해 `[N/A: 이유]` |
 | 2 Clarify | `/speckit-clarify`. 질문 있을 때만 사용자 대기 |
 | 3 Plan · Tasks | `/speckit-plan` → `/speckit-tasks`. Polish 에 아래 «증거 블록» 필수 |
 | 4 Analyze | `/speckit-analyze`. CRITICAL/HIGH 면 멈춤 |
-| 5 Implement | `/speckit-implement`. 끝나면 «증거» 실행 |
+| 5 Implement | `/speckit-implement`. 끝나면 서버를 새 코드로: `node "P/scripts/bootstrap.cjs" restart --number NNN` → 테스트 JSON 리포트 → «증거» 실행 |
 | 6 Report | 아래 최종 출력 |
 | 7 Ship | «됐다» → 커밋(미커밋 시) · push · `gh pr create`. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` 과 worktree 정리 제안 |
 

@@ -2,12 +2,13 @@
 // 기능 번호별 격리 환경: worktree · DB · 전용 포트 · 서버.
 //
 //   node scripts/bootstrap.cjs launch  --number 10 --slug my-feature [--no-worktree]
+//   node scripts/bootstrap.cjs restart --number 10   (코드 바뀐 뒤 서버만 다시)
 //   node scripts/bootstrap.cjs status  --number 10
 //   node scripts/bootstrap.cjs doctor  --number 10
 //   node scripts/bootstrap.cjs cleanup --number 10
 //
 // 무엇을 할지는 vibe.config.json 이 정한다. 비어 있는 단계는 건너뛴다.
-//   worktree.root/branch/base · db.create/migrate/seed · server.start/cwd/healthz/env
+//   worktree.root/branch/base/setup · db.create/migrate/seed · server.start/cwd/healthz/env
 // 명령 안 치환자: {NNN} {slug} {port} {db} {worktree} {repo}
 // 상태: <stateDir>/<NNN>.json  (stdout 마지막 줄에 JSON)
 const fs = require('fs');
@@ -24,8 +25,8 @@ function arg(name, fallback) {
 
 const cfg = loadConfig();
 const number = parseInt(arg('number', ''), 10);
-if (!['launch', 'status', 'doctor', 'cleanup'].includes(cmd) || Number.isNaN(number)) {
-  console.error('사용: node scripts/bootstrap.cjs <launch|status|doctor|cleanup> --number N [--slug name]');
+if (!['launch', 'restart', 'status', 'doctor', 'cleanup'].includes(cmd) || Number.isNaN(number)) {
+  console.error('사용: node scripts/bootstrap.cjs <launch|restart|status|doctor|cleanup> --number N [--slug name]');
   process.exit(2);
 }
 const NNN = String(number).padStart(3, '0');
@@ -62,7 +63,7 @@ async function findPort(start) {
 
 function ensureWorktree(vars) {
   if (!cfg.worktree.enabled || rest.includes('--no-worktree')) return cfg.root;
-  const wt = path.resolve(cfg.root, fill(cfg.worktree.root, vars));
+  const wt = path.resolve(cfg.mainRoot, fill(cfg.worktree.root, vars));
   if (fs.existsSync(wt)) {
     const dirty = execSync('git status --porcelain', { cwd: wt }).toString().trim();
     if (dirty) throw new Error(`이미 있는 worktree 가 dirty: ${wt} — 정리하거나 다른 번호`);
@@ -71,9 +72,11 @@ function ensureWorktree(vars) {
   }
   const branch = fill(cfg.worktree.branch, vars);
   const remote = cfg.worktree.base.split('/')[0];
-  spawnSync('git', ['fetch', remote], { cwd: cfg.root, stdio: 'inherit' });
-  const r = spawnSync('git', ['worktree', 'add', wt, '-b', branch, cfg.worktree.base], { cwd: cfg.root, stdio: 'inherit' });
+  spawnSync('git', ['fetch', remote], { cwd: cfg.mainRoot, stdio: 'inherit' });
+  const r = spawnSync('git', ['worktree', 'add', wt, '-b', branch, cfg.worktree.base], { cwd: cfg.mainRoot, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('git worktree add 실패');
+  // 새 worktree 엔 node_modules 같은 무시 파일이 없다 → 설치 명령
+  if (cfg.worktree.setup) sh(fill(cfg.worktree.setup, vars), wt, process.env);
   return wt;
 }
 
@@ -120,36 +123,59 @@ async function launch() {
   vars.db = cfg.db.name ? fill(cfg.db.name, vars) : '';
   const base = `http://127.0.0.1:${vars.port}`;
 
-  const env = { ...process.env, PORT: String(vars.port) };
-  for (const [k, v] of Object.entries(cfg.server.env || {})) env[k] = fill(v, vars);
-
   for (const step of ['create', 'migrate', 'seed']) {
-    if (cfg.db[step]) sh(fill(cfg.db[step], vars), vars.worktree, env);
+    if (cfg.db[step]) sh(fill(cfg.db[step], vars), vars.worktree, serverEnv(vars));
   }
 
   const state = { number: NNN, slug, worktree: vars.worktree, port: vars.port, base, db: vars.db || null, pid: null, at: new Date().toISOString() };
+  await startServer(state);
+  console.log(JSON.stringify(state));
+}
 
-  if (cfg.server.start) {
-    fs.mkdirSync(cfg.stateDir, { recursive: true });
-    const log = fs.openSync(path.join(cfg.stateDir, `${NNN}-server.log`), 'a');
-    const child = spawn(fill(cfg.server.start, vars), {
-      cwd: path.resolve(vars.worktree, cfg.server.cwd),
-      env,
-      shell: true,
-      detached: true,
-      stdio: ['ignore', log, log],
-      windowsHide: true,
-    });
-    child.unref();
-    state.pid = child.pid;
-    saveState(state);
-    console.log(`서버 기동 pid ${child.pid} → ${base}`);
-    if (!(await waitHealthy(base))) throw new Error(`healthz 응답 없음: ${base}${cfg.server.healthz} (로그 ${cfg.stateDir}/${NNN}-server.log)`);
-  } else {
+function varsOf(s) {
+  return { NNN, slug: s.slug, repo: cfg.repo, worktree: s.worktree, port: s.port, db: s.db || '' };
+}
+
+function serverEnv(vars) {
+  const env = { ...process.env, PORT: String(vars.port) };
+  for (const [k, v] of Object.entries(cfg.server.env || {})) env[k] = fill(v, vars);
+  return env;
+}
+
+async function startServer(state) {
+  if (!cfg.server.start) {
     saveState(state);
     console.log('server.start 비어 있음 — 서버 없이 진행');
+    return;
   }
-  console.log(JSON.stringify(state));
+  const vars = varsOf(state);
+  fs.mkdirSync(cfg.stateDir, { recursive: true });
+  const log = fs.openSync(path.join(cfg.stateDir, `${NNN}-server.log`), 'a');
+  const child = spawn(fill(cfg.server.start, vars), {
+    cwd: path.resolve(state.worktree, cfg.server.cwd),
+    env: serverEnv(vars),
+    shell: true,
+    detached: true,
+    stdio: ['ignore', log, log],
+    windowsHide: true,
+  });
+  child.unref();
+  state.pid = child.pid;
+  saveState(state);
+  console.log(`서버 기동 pid ${child.pid} → ${state.base}`);
+  if (!(await waitHealthy(state.base))) throw new Error(`healthz 응답 없음: ${state.base}${cfg.server.healthz} (로그 ${cfg.stateDir}/${NNN}-server.log)`);
+}
+
+/** 코드가 바뀐 뒤 같은 포트로 서버만 다시 띄운다 */
+async function restart() {
+  const s = readState();
+  if (!s) throw new Error(`상태 없음 ${stateFile} — 먼저 launch`);
+  if (s.pid) {
+    killTree(s.pid);
+    for (let i = 0; i < 20 && !(await portFree(s.port)); i++) await new Promise((r) => setTimeout(r, 250));
+  }
+  await startServer(s);
+  console.log(JSON.stringify(s));
 }
 
 async function doctor() {
@@ -187,6 +213,7 @@ function cleanup() {
 
 (async () => {
   if (cmd === 'launch') await launch();
+  if (cmd === 'restart') await restart();
   if (cmd === 'doctor') await doctor();
   if (cmd === 'cleanup') cleanup();
   if (cmd === 'status') {

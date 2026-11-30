@@ -16,7 +16,8 @@
     "enabled": true,
     "root": "../{repo}-{NNN}",
     "branch": "plan/{NNN}-{slug}",
-    "base": "origin/main"
+    "base": "origin/main",
+    "setup": ""
   },
   "server": {
     "start": "",

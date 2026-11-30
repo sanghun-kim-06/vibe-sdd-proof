@@ -25,7 +25,10 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 - `.specify/` 와 `/speckit-*` 스킬이 있으면 건너뜀.
 - 없으면 동의를 받고:
-  `uvx --from git+https://github.com/github/spec-kit.git specify init --here --ai claude`
+  `uvx --from git+https://github.com/github/spec-kit.git specify init --here --force --non-interactive --integration claude`
+  (Windows 는 `--script ps` 또는 Git Bash 면 `--script sh`)
+- Windows 에서 `pywin32 … os error 32` 나 uv 캐시 lock 대기가 나면: 별도 캐시로 다시 — `UV_CACHE_DIR=<임시폴더> uvx …`
+- 옛 문서의 `--ai claude` 는 지금 Spec Kit 에 없다.
 
 ## 3. GitHub · 레포
 
@@ -40,6 +43,7 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - `specsDir` (Spec Kit 기본 `specs`)
 - `featuresDir` · `drivesDir` · `evidenceDir`
 - `worktree.enabled` · `worktree.root` (기본 `../{repo}-{NNN}`) · `worktree.branch`
+- `worktree.setup` — 새 worktree 에서 의존성 설치 (예: `npm ci`, `uv sync`). worktree 엔 node_modules 같은 무시 파일이 없다.
 
 ## 5. 서버 · DB (해당 없으면 비워 둠)
 
