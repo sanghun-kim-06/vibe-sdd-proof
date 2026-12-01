@@ -82,6 +82,37 @@ if (pyDir) {
   notes.push(`pytest (${pyDir}) — JSON 리포트는 pytest-json-report 플러그인이 필요하다 (pip install pytest-json-report). DB 가 필요한 테스트면 env 를 확인`);
 }
 
+// 공통 검사 — 개발자가 이미 관리하는 명령을 가리킨다. 묶음 스크립트(verify · check · ci)가 있으면 그것 하나.
+const checks = [];
+if (pkg) {
+  const agg = ['verify', 'check', 'ci', 'validate'].find((k) => scripts[k]);
+  if (agg) checks.push({ name: agg, run: `npm run ${agg}`, cwd: webDir });
+  else {
+    for (const k of ['lint', 'typecheck', 'type-check', 'test', 'build']) {
+      if (!scripts[k]) continue;
+      // test 가 watch 모드로 멈추지 않게
+      const run = k === 'test' && /vitest(?!\s+run)/.test(scripts[k]) ? 'npx vitest run' : `npm run ${k}`;
+      checks.push({ name: k, run, cwd: webDir });
+    }
+  }
+}
+if (pyDir) checks.push({ name: 'pytest', run: 'pytest -q', cwd: pyDir });
+if (exists('ruff.toml') || (exists('pyproject.toml') && /\[tool\.ruff/.test(fs.readFileSync(path.join(root, 'pyproject.toml'), 'utf8')))) {
+  checks.push({ name: 'ruff', run: 'ruff check .', cwd: '.' });
+}
+if (checks.length) config.checks = checks.map((c) => (c.cwd && c.cwd !== '.' ? c : { name: c.name, run: c.run }));
+const wfDir = path.join(root, '.github', 'workflows');
+if (fs.existsSync(wfDir)) {
+  const runs = [];
+  for (const f of fs.readdirSync(wfDir).filter((x) => /\.ya?ml$/.test(x))) {
+    for (const m of fs.readFileSync(path.join(wfDir, f), 'utf8').matchAll(/^\s*-?\s*run:\s*(.+)$/gm)) runs.push(`${f}: ${m[1].trim()}`);
+  }
+  if (runs.length) notes.push(`CI 가 돌리는 명령 (공통 검사와 맞는지 개발자 확인): ${runs.slice(0, 6).join(' | ')}`);
+} else if (checks.length) {
+  notes.push('CI 워크플로가 없다 — PR 에서 같은 검사를 돌리려면 개발자가 .github/workflows 를 추가');
+}
+if (!checks.length && app) notes.push('공통 검사(린트 · 테스트 스크립트)를 찾지 못했다 — 개발자가 package.json 등에 verify 스크립트를 두면 그걸 가리킨다');
+
 // 화면 증명
 const hasPlaywright = !!(deps.playwright || deps['@playwright/test']);
 if (webDir && !hasPlaywright) notes.push(`화면 증명에 playwright 가 필요하다: ${inDir(webDir, 'npm i -D playwright')}`);

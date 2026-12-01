@@ -59,6 +59,11 @@ const DEFAULTS = {
     prepare: [],
     restartServer: true,
   },
+  // 공통 검사 — 개발자가 관리하는 명령을 가리키기만 한다 (목록을 여기서 다시 만들지 않는다).
+  //   "checks": "npm run verify"  또는  [{ "name": "lint", "run": "npm run lint", "cwd": "web", "timeoutSec": 600 }]
+  //   baseline: base 에서도 실패하던 것은 «기존 실패» 로 표시만 하고 막지 않는다.
+  checks: [],
+  checksBaseline: true,
   // 사람 확인 관문. spec 관문은 항상 켜져 있고 끌 수 없다 (Spec Kit review-spec).
   gates: {
     plan: true,

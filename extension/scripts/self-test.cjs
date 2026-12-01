@@ -145,6 +145,17 @@ try {
   fs.writeFileSync(path.join(tmp, '.specify', 'extensions', 'vibe', 'x.cjs'), '1\n');
   expect('깨기: 브랜치에서 확장 파일 바꿈 → SHIP FAIL', /확장/.test(ship().stderr));
   fs.rmSync(path.join(tmp, '.specify', 'extensions'), { recursive: true, force: true });
+
+  // 검사 약화 (교정: 통과하려고 검사를 끄면 안 된다)
+  fs.writeFileSync(path.join(tmp, 'feature.js'), '// eslint-disable-next-line no-unused-vars\nconst x = 1;\n');
+  expect('깨기: eslint-disable 추가 → SHIP FAIL', /약하게/.test(ship().stderr));
+  expect('개발자 확인 받음 → --allow-check-changes 로 SHIP OK',
+    node('tools/ship-check.cjs', ['--base', 'main', '--no-fetch', '--allow-check-changes']).status === 0);
+  fs.rmSync(path.join(tmp, 'feature.js'));
+  fs.writeFileSync(path.join(tmp, 'eslint.config.js'), 'export default [];\n');
+  expect('깨기: 검사 설정 파일 추가 → SHIP FAIL', /검사 설정 파일/.test(ship().stderr));
+  fs.rmSync(path.join(tmp, 'eslint.config.js'));
+
   g(['checkout', '-q', 'main']);
   fs.writeFileSync(path.join(tmp, 'app.txt'), 'main\n');
   g(['commit', '-q', '-am', 'main change']);
@@ -152,6 +163,19 @@ try {
   fs.writeFileSync(path.join(tmp, 'app.txt'), 'feat\n');
   g(['commit', '-q', '-am', 'feat change']);
   expect('깨기: main 과 충돌 → SHIP FAIL', /충돌/.test(ship().stderr));
+
+  // 공통 검사 (base 비교 없이 — base 비교는 worktree 가 필요해 수동 시험)
+  const cfgPath = path.join(tmp, 'vibe.config.json');
+  fs.writeFileSync(cfgPath, JSON.stringify({ checks: [{ name: 'pass', run: 'node -e "process.exit(0)"' }] }));
+  const c1 = node('tools/run-checks.cjs', ['--no-baseline']);
+  expect('공통 검사 통과 → exit 0 · ✅', c1.status === 0 && /✅ pass/.test(c1.stdout));
+  fs.writeFileSync(cfgPath, JSON.stringify({ checks: [{ name: 'lint', run: 'node -e "process.exit(3)"' }] }));
+  const c2 = node('tools/run-checks.cjs', ['--no-baseline']);
+  expect('깨기: 공통 검사 실패 → exit 1 · ❌ 새 실패', c2.status === 1 && /❌ lint \(새 실패\)/.test(c2.stdout));
+  fs.writeFileSync(cfgPath, JSON.stringify({ checks: 'node -e "process.exit(0)"' }));
+  expect('checks 를 명령 한 줄로도 받음', node('tools/run-checks.cjs', ['--no-baseline']).status === 0);
+  fs.writeFileSync(cfgPath, '{}');
+  expect('checks 없음 → 통과 (설정 없음 표시)', /설정 없음/.test(node('tools/run-checks.cjs', ['--no-baseline']).stdout));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

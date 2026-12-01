@@ -4,7 +4,7 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
+> 상태: 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
@@ -54,6 +54,18 @@ Windows 에서 빠진 것을 한 번에 설치하려면 내려받아 `check.ps1 
 7. «됐다» → `specs/INDEX.md` 한 줄 갱신 · 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에) → **증명 보고서를 PR 댓글로** (쉬운 말 요약 · SC 표 · 캡처 — 폰에서도 보임. 캡처는 같은 저장소 `vibe-proof` 브랜치), «머지해» → 머지
 
 **작은 수정** — «버튼 문구만 바꿔줘» 처럼 이미 있는 기능 하나 안에서 끝나는 수정(문구 · 값 · 제한 · 스타일, 새 화면 · 데이터 없음, 파일 3개 안팎)은 짧은 길: 확인 한 번(바뀌는 SC 전/후) → 고침 → 그 기능의 SC 전부 다시 증명 → PR `fix(NNN)`. 머지된 기능이면 `fix/NNN-<이름>` 브랜치, PR 이 열려 있으면 그 브랜치에서. 하다가 범위를 벗어나면 멈추고 전체 길로 바꿀지 묻는다.
+
+## 공통 검사 (린트 · 전체 테스트)
+
+검사 규칙은 **개발자 몫** — package.json 스크립트 · Makefile · CI 등 원래 관리하던 곳에 둔다. vibe 는 `vibe.config.json` 의 `checks` 로 그 명령을 **가리키기만** 한다 (`"checks": "npm run verify"`).
+
+| 누가 | 무엇을 |
+|---|---|
+| 개발자 | 검사 스크립트 · CI 워크플로 · 린트/테스트 규칙 · 브랜치 보호 |
+| vibe | 증명 때 공통 검사를 돌리고, base 에서도 실패하던 것은 ⚠ 표시만, **새로 깨뜨린 것만** 막고 고친다. PR 뒤엔 CI 를 기다려 요약 |
+| 비개발자 | 보고서의 «공통 검사 ✅» 만 본다 |
+
+검사를 끄거나 약하게 만드는 변경(설정 파일 · `eslint-disable` · `@ts-ignore` · `noqa` · `.skip` · `.only`)은 출시 전 검사가 막고 «개발자 리뷰 필요» 로 PR 에 표시한다. 교정으로 생긴 규칙도 같은 표시로 개발자 리뷰를 거친다.
 
 ## 입구와 속
 
@@ -114,6 +126,9 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 | PR 을 만들기 전에 base 와의 충돌을 먼저 찾는다 | ship-check.cjs (git merge-tree) · self-test «main 과 충돌» |
 | PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature «출시» 절의 형식 |
 | 리서치 직후 바로 만들 때 문서가 사라지지 않는다 — 끝에 커밋 · 푸시를 묻고, 안 올린 리서치는 bootstrap 이 새 worktree 로 옮긴다 | vibe-research «5. 원격에 올리기» · bootstrap.cjs carryResearch (재현: 푸시함 → 안 옮김 · 커밋 안 함/푸시 안 함 → 옮김) |
+| 린트 · 전체 테스트는 개발자가 관리하는 명령을 가리키기만 하고, 이번 변경이 새로 깨뜨린 것만 막는다 | run-checks.cjs (checks · base 비교 캐시) · run-proof 가 증명 전에 실행 · 보고서 · PR 댓글에 한 줄 (재현: 새 실패 ❌ exit 1 · base 에서도 실패 ⚠ 통과) |
+| 검사를 끄거나 약하게 만드는 변경은 개발자 확인 없이 출시하지 않는다 | ship-check.cjs «검사 약화» (설정 파일 · eslint-disable · @ts-ignore · noqa · .skip · .only) · `--allow-check-changes` · PR «개발자 리뷰 필요» 절 |
+| 최종 기준은 CI | ci-status.cjs (gh pr checks 대기 · 요약) — CI 없으면 그렇다고 알림 |
 | 교정 질문은 처음 듣는 사람이 고를 수 있게 «무슨 일 · 그냥 두면 · 막으면 · 대가» 를 먼저 쓴다 | 판단 — 대화 문장은 검사기로 못 막음. vibe-feature 교정 절의 고정 형식 |
 | 새 기능은 worktree · 브랜치를 만들기 전에 `specs/INDEX.md` · `docs/research/INDEX.md` · 기존 코드부터 본다 (겹치면 «기존 기능을 고칠까» 먼저) | 판단 + 1회 Explore — vibe-feature «0-0 사전 확인» · vibe-judge 는 0-0 결과 없이 시작하지 않음 |
 | 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 생성(builder)과 검증(judge)은 나눈다 | 판단 — vibe-feature «단계 묶음» · agents/vibe-judge |
@@ -187,6 +202,8 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/scripts/detect.cjs` | 프로젝트를 읽어 설정 값 추정 (setup «모르겠어요») |
 | `install/check.ps1` · `install/check.sh` | 준비물 확인 (· Windows `-Install`) |
 | `templates/starter/` | 빈 저장소용 앱 뼈대 |
+| `extension/tools/run-checks.cjs` | 공통 검사 실행 · base 비교 (새 실패만 막음) |
+| `extension/tools/ci-status.cjs` | PR 의 CI 결과 기다려 요약 |
 | `extension/tools/run-proof.cjs` | 서버 재시작 · 준비 명령 · drive · 판정 한 번에 |
 | `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
 | `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |

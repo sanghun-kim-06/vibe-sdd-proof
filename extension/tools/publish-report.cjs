@@ -96,7 +96,9 @@ if (!dry && shots.length) {
 const count = (r) => sc.filter((x) => x.result === r).length;
 const mark = { ok: '✅', fail: '❌', na: '➖' };
 const via = { screen: '화면', test: '테스트', na: '면제' };
-const okAll = result.ok && !count('fail');
+const checksFile0 = path.join(outDir, 'checks.json');
+const checksRes = fs.existsSync(checksFile0) ? JSON.parse(fs.readFileSync(checksFile0, 'utf8')) : null;
+const okAll = result.ok && !count('fail') && (!checksRes || checksRes.ok);
 const esc = (s) => String(s || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 const lines = [];
@@ -107,6 +109,12 @@ lines.push(okAll
   ? `요구한 ${sc.length}개 중 **${count('ok')}개 확인됨**${count('na') ? ` (면제 ${count('na')}개)` : ''} · 캡처 ${shots.length}장`
   : `요구한 ${sc.length}개 중 **${count('fail')}개가 아직 안 됨** · 확인 ${count('ok')}개 · 캡처 ${shots.length}장`);
 lines.push('');
+const checksFile = path.join(outDir, 'checks.json');
+if (fs.existsSync(checksFile)) {
+  const { summaryLine } = require('./run-checks.cjs');
+  lines.push(summaryLine(JSON.parse(fs.readFileSync(checksFile, 'utf8'))));
+  lines.push('');
+}
 lines.push('| | 무엇을 | 어떻게 확인 | 근거 |');
 lines.push('|---|---|---|---|');
 for (const r of sc) {

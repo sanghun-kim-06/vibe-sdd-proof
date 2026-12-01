@@ -3,7 +3,7 @@
 //
 //   node tools/run-proof.cjs --specs 010-my-feature [--base http://127.0.0.1:8110] [--run-id x]
 //
-// 먼저: bootstrap 상태가 있으면 서버 재시작(proof.restartServer), proof.prepare 명령을 순서대로.
+// 먼저: bootstrap 상태가 있으면 서버 재시작(proof.restartServer), proof.prepare 명령, 공통 검사(checks — 새 실패면 FAIL, --no-checks 로 끔).
 // BASE 를 안 주면 bootstrap 상태 파일에서 찾는다.
 // 끝에 index.html 경로와 JUDGE 결과를 찍는다. 실패면 exit 1.
 const fs = require('fs');
@@ -12,6 +12,7 @@ const { spawnSync } = require('child_process');
 const { loadConfig, PLUGIN_ROOT, fill } = require('../lib/config.cjs');
 const { resolveAutoProof } = require('./resolve-auto-proof.cjs');
 const { judge } = require('./judge-sc-evidence.cjs');
+const { runChecks, summaryLine } = require('./run-checks.cjs');
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -71,8 +72,16 @@ for (const c of cfg.proof.prepare || []) {
   if (r.status !== 0) console.error(`준비 명령 실패 (exit ${r.status}) — 계속하지만 판정에서 걸린다: ${command}`);
 }
 
+// 공통 검사 (린트 · 전체 테스트 · 빌드 — 개발자가 관리하는 명령). 새 실패만 막는다.
+let checks = null;
+if (!process.argv.includes('--no-checks')) {
+  checks = runChecks({ cfg });
+  console.log(`\n${summaryLine(checks)}`);
+  for (const r of checks.results.filter((x) => x.status === 'new')) console.error(`--- ${r.name} (${r.run}) exit ${r.exit}\n${r.tail}`);
+}
+
 const base = arg('base') || process.env.BASE || baseFromState();
-let allOk = true;
+let allOk = !checks || checks.ok;
 
 for (const f of found) {
   console.log(`\n== ${f.featureId} · ${f.drive}`);
@@ -89,6 +98,19 @@ for (const f of found) {
     allOk = false;
     continue;
   }
+  // 공통 검사 결과를 보고서 옆에 · 보고서 맨 위에
+  if (checks) {
+    fs.writeFileSync(path.join(outDir, 'checks.json'), JSON.stringify(checks, null, 2));
+    const html = path.join(outDir, 'index.html');
+    if (fs.existsSync(html)) {
+      const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const fails = checks.results.filter((x) => x.status !== 'ok')
+        .map((x) => `<details><summary>${esc(x.name)} — ${x.status === 'new' ? '새 실패' : 'base 에서도 실패'}</summary><pre>${esc(x.tail)}</pre></details>`).join('\n');
+      const block = `<h2>공통 검사</h2>\n<p class="meta">${esc(summaryLine(checks))}</p>\n${fails}\n<h2>Success Criteria</h2>`;
+      fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace('<h2>Success Criteria</h2>', block));
+    }
+  }
+
   const j = judge({ specs, resultPath, cfg });
   console.log(`SC ${j.specSc.length}건 · N/A ${j.naCount}건`);
   if (j.ok) {

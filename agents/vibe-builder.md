@@ -14,6 +14,8 @@ description: vibe-feature 의 구현 단계 담당 — tasks 의 구현 작업 �
 - hook 명령을 Skill 로 부를 때 «Unknown skill» 이면 멈추지 말고 `.claude/skills/<명령 이름>/SKILL.md` (예: `speckit-vibe-proof`) 를 읽어 그대로 실행한다. 설치 직후 세션에선 흔하다.
 - Spec Kit implement 를 맡으면 그 스킬 끝의 hook(`speckit.vibe.proof`)까지 실행한다. `JUDGE FAIL` 이면 실패 줄을 보고 고친 뒤 hook 을 다시 — 이것도 맡은 범위다.
 - 교정 검사를 맡으면: judge 설계대로 검사를 만들고, **방금의 실수 상태에서 실패**하는 것을 한 번 보인 뒤 원복해 통과를 보인다. 둘 다 `tests` 에 적는다.
+- 공통 검사(린트 · 타입 · 테스트)가 «새 실패» 면 **코드를 고친다.** 검사를 끄거나 약하게 만들지 않는다 — 설정 파일 수정 · `eslint-disable` · `@ts-ignore` · `noqa` · `.skip` · `.only` 금지 (출시 전 검사가 막는다). 꼭 필요해 보이면 `blocked` 로 이유와 함께 돌려준다 (개발자 판단).
+- «base 에서도 실패» 는 이번 범위가 아니다. 고치지 않는다.
 - 같은 실패를 두 번 고쳐도 안 되면 멈추고 `blocked`.
 - 커밋하지 않는다.
 
