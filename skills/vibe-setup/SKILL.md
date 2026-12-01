@@ -47,10 +47,19 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - 확인: `.specify/extensions.yml` 의 hooks 에 `after_specify` · `after_clarify` · `after_plan` · `after_tasks` · `after_implement` → `speckit.vibe.*` 가 있다.
 - 이후 모든 도구는 프로젝트 안 `X = .specify/extensions/vibe` 에서 부른다 (플러그인 경로가 바뀌어도 안전).
 
-## 2-2. pstack (있으면 씀)
+## 2-2. pstack (없으면 묻고 설치)
 
-- 이 세션의 스킬 목록에 pstack 의 `correct` · `setup-pstack` 이 보이면 `[setup] pstack 감지 — 교정은 pstack correct 로` 한 줄.
-- 없으면 `[setup] pstack 없음 — 교정은 vibe 간이 절차로` 한 줄. 설치는 권하기만 한다.
+- 이 세션의 스킬 목록에 pstack 의 `correct` · `setup-pstack` 이 보이면 `[setup] pstack 감지 — 교정은 pstack correct 로` 한 줄. 끝.
+- 없으면 묻는다 (AskUserQuestion):
+  - 질문: «교정(같은 실수를 검사로 막기)을 더 잘 해 주는 pstack 플러그인이 없어. 설치할까?»
+  - 선택지: `설치 (추천)` — 교정 · 모델 설정 도구가 생긴다 / `그냥 진행` — vibe 간이 교정으로 돈다.
+- `설치` 면 이 세션과 **같은 설정 폴더**에 깐다 (`CLAUDE_CONFIG_DIR` 가 있으면 그 폴더 — 워커가 다른 설정 폴더로 뜨면 그 폴더에서 setup 을 다시 돌려야 한다고 한 줄 알린다):
+  1. `claude plugin marketplace add cursor/plugins` (이미 있으면 넘어감)
+  2. `claude plugin install pstack@cursor-plugins`
+  3. 실패하면 오류 한 줄과 위 두 명령을 보여 주고 `그냥 진행` 으로 이어 간다 — setup 을 멈추지 않는다.
+  4. 성공하면 `[setup] pstack 설치 — 새 대화부터 보인다. 모델 설정은 /setup-pstack` 한 줄.
+- `그냥 진행` 이면 `[setup] pstack 없음 — 교정은 vibe 간이 절차로` 한 줄.
+- Cursor 에서는 설치 명령을 실행하지 않는다. 마켓플레이스에서 pstack 을 추가하라고 한 줄 안내만 한다.
 
 ## 2-3. 헌법 (프로젝트 원칙)
 
