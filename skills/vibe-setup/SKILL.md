@@ -10,16 +10,24 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 감지 → 질문 → 쓰기 → 검증. 이미 정해진 값은 현재값으로 보여 주고 바꿀 때만 묻는다.
 질문은 AskUserQuestion, 한 번에 최대 4개. 단계마다 한 줄 상태: `[setup] <단계> ok|건너뜀|막힘 — …`
 
+**개발자가 아닌 사람도 끝까지 가게 한다.**
+- 기술 질문(서버 명령 · 포트 · 헬스체크 · 테스트 리포트 · 의존성 설치)마다 첫 선택지는 **«모르겠어요 — 알아서 (추천)»**. 고르면 `node "P/extension/scripts/detect.cjs" --json` 의 값을 쓰고, `notes` 를 쉬운 말 한 줄씩으로 알린다.
+- 질문 문장은 화면에서 생기는 일로 쓴다. 예: «앱을 켜는 명령» (O) · «server.start» (X). 설정 키 이름은 괄호로만.
+- 감지도 못 하는 칸은 비워 두고 «나중에 개발자가 채울 칸» 으로 표시. 멈추지 않는다.
+
 ## 1. 도구
 
-| 도구 | 확인 | 없을 때 |
-|---|---|---|
-| git | `git --version` | 설치 안내 후 멈춤 |
-| gh | `gh auth status` | `gh auth login` 안내 (사용자가 직접) |
-| node ≥ 18 | `node --version` | 설치 안내 후 멈춤 |
-| uv | `uv --version` | `https://docs.astral.sh/uv/` 설치 안내 |
+먼저 준비물 스크립트를 돌린다 (설치는 안 하고 표만 낸다):
+- Windows: `powershell -ExecutionPolicy Bypass -File "P/install/check.ps1"`
+- macOS · Linux · Git Bash: `bash "P/install/check.sh"`
 
-설치는 대신 하지 않는다. 안내만.
+| 도구 | 없을 때 |
+|---|---|
+| git · node ≥ 18 · uv · gh | 스크립트가 낸 설치 명령을 보여 준다. Windows 면 «한 번에 설치할까?» 를 묻고, 응이면 사용자에게 `check.ps1 -Install` 을 **직접** 실행하게 안내한다 (대신 설치하지 않는다) |
+| GitHub 로그인 | `gh auth login` 을 사용자가 직접 (브라우저 로그인) |
+| 브라우저 | 없어도 진행. 화면 증명 때 Chrome/Edge 또는 `npx playwright install chromium` |
+
+빠진 것이 있으면 여기서 멈추고, 채운 뒤 `/vibe-setup` 을 다시 부르라고 한다.
 
 ## 2. Spec Kit
 
@@ -114,7 +122,16 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 - `worktree.enabled` · `worktree.root` (기본 `../{repo}-{NNN}`) · `worktree.branch`
 - `worktree.setup` — 새 worktree 에서 의존성 설치 (예: `npm ci`, `uv sync`). worktree 엔 node_modules 같은 무시 파일이 없다.
 
+## 4-1. 앱이 없을 때 (빈 저장소)
+
+`detect.cjs --json` 의 `app` 이 `false` 면 묻는다: «아직 앱이 없어요. 기본 웹 앱 뼈대로 시작할까요?»
+- **뼈대로 시작 (추천)** → `P/templates/starter/` 를 프로젝트 루트로 복사 (이미 있는 파일은 덮어쓰지 않음) → `npm install` → `npx vitest run` 통과 확인 → 이 뼈대에 맞는 설정(`starter/vibe.config.json`)을 그대로 쓴다. 5 를 건너뛴다.
+  - 뼈대: `server.js`(env PORT · `/healthz` · `public/` 정적 파일) · vitest · playwright · 기본 테스트 1개. 프레임워크 없음 — 기능을 만들며 필요하면 plan 에서 정한다.
+- **이미 쓸 기술이 정해져 있어요** → 무엇인지 한 줄 받아 헌법 · 첫 plan 에 넘기고 5 로.
+
 ## 5. 서버 · DB (해당 없으면 비워 둠)
+
+질문마다 «모르겠어요 — 알아서 (추천)» 를 첫 선택지로 (값은 detect.cjs).
 
 - 화면이 있는 앱인가? 없으면 서버 · playwright 단계 건너뜀 (SC 는 test 로만 증명).
 - `server.start` — 포트는 `{port}` 또는 env `PORT` 로 받게. 예: `npm run dev -- --port {port}`

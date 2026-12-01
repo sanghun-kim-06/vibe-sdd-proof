@@ -4,13 +4,25 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.2 — 빈 프로젝트 끝까지 시험 통과 (관문 · 역할 위임 포함). Spec Kit 확장으로 증명 레이어 분리.
+> 상태: 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
 ## 설치
 
-Claude Code:
+0. 준비물 확인 (설치는 안 하고 표만 — 빠진 것과 설치 명령을 알려 준다):
+
+```powershell
+irm https://raw.githubusercontent.com/sanghun-kim-06/vibe-sdd-proof/main/install/check.ps1 | iex
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sanghun-kim-06/vibe-sdd-proof/main/install/check.sh | bash
+```
+
+Windows 에서 빠진 것을 한 번에 설치하려면 내려받아 `check.ps1 -Install` (winget). GitHub 로그인은 직접 `gh auth login`.
+
+1. Claude Code:
 
 ```text
 /plugin marketplace add sanghun-kim-06/vibe-sdd-proof
@@ -24,6 +36,7 @@ Claude Code:
 ```
 
 도구 확인 · Spec Kit 설치 · GitHub 레포 · 폴더 · 서버/DB 를 묻고 `vibe.config.json` 을 쓴다.
+기술 질문마다 **«모르겠어요 — 알아서»** 를 고르면 프로젝트를 읽어 채운다 (`detect.cjs`: 서버 명령 · 테스트 리포트 · 의존성 설치 · playwright). 빈 저장소면 **앱 뼈대**(`templates/starter`: 서버 · `/healthz` · vitest · playwright)로 시작할지 묻는다.
 같이 프로젝트 **헌법(원칙)** 도 정한다 — 웹·앱 / 전시·셰이더 / CLI 성격별 예시와 쉬운 질문 4개로 1분. 건너뛰어도 되고, 비워 두면 첫 기능 때 한 번 다시 묻는다.
 막히면 `/vibe-doctor`.
 
@@ -38,7 +51,9 @@ Claude Code:
 4. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
 5. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
 6. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
-7. «됐다» → `specs/INDEX.md` 한 줄 갱신 · 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에), «머지해» → 머지
+7. «됐다» → `specs/INDEX.md` 한 줄 갱신 · 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에) → **증명 보고서를 PR 댓글로** (쉬운 말 요약 · SC 표 · 캡처 — 폰에서도 보임. 캡처는 같은 저장소 `vibe-proof` 브랜치), «머지해» → 머지
+
+**작은 수정** — «버튼 문구만 바꿔줘» 처럼 이미 있는 기능 하나 안에서 끝나는 수정(문구 · 값 · 제한 · 스타일, 새 화면 · 데이터 없음, 파일 3개 안팎)은 짧은 길: 확인 한 번(바뀌는 SC 전/후) → 고침 → 그 기능의 SC 전부 다시 증명 → PR `fix(NNN)`. 머지된 기능이면 `fix/NNN-<이름>` 브랜치, PR 이 열려 있으면 그 브랜치에서. 하다가 범위를 벗어나면 멈추고 전체 길로 바꿀지 묻는다.
 
 ## 입구와 속
 
@@ -98,6 +113,7 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 | vibe 확장은 main 에서만 설치 · 업데이트. 기능 브랜치가 확장 파일을 바꾸면 출시 전에 막는다 | ship-check.cjs · vibe-setup «main 에서만» · self-test «브랜치에서 확장 파일 바꿈» (002 재현: 확장 26개 · 충돌 14개 FAIL → main 맞춤 후 OK, PR MERGEABLE) |
 | PR 을 만들기 전에 base 와의 충돌을 먼저 찾는다 | ship-check.cjs (git merge-tree) · self-test «main 과 충돌» |
 | PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature «출시» 절의 형식 |
+| 리서치 직후 바로 만들 때 문서가 사라지지 않는다 — 끝에 커밋 · 푸시를 묻고, 안 올린 리서치는 bootstrap 이 새 worktree 로 옮긴다 | vibe-research «5. 원격에 올리기» · bootstrap.cjs carryResearch (재현: 푸시함 → 안 옮김 · 커밋 안 함/푸시 안 함 → 옮김) |
 | 교정 질문은 처음 듣는 사람이 고를 수 있게 «무슨 일 · 그냥 두면 · 막으면 · 대가» 를 먼저 쓴다 | 판단 — 대화 문장은 검사기로 못 막음. vibe-feature 교정 절의 고정 형식 |
 | 새 기능은 worktree · 브랜치를 만들기 전에 `specs/INDEX.md` · `docs/research/INDEX.md` · 기존 코드부터 본다 (겹치면 «기존 기능을 고칠까» 먼저) | 판단 + 1회 Explore — vibe-feature «0-0 사전 확인» · vibe-judge 는 0-0 결과 없이 시작하지 않음 |
 | 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 생성(builder)과 검증(judge)은 나눈다 | 판단 — vibe-feature «단계 묶음» · agents/vibe-judge |
@@ -167,6 +183,10 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/tools/resolve-auto-proof.cjs` | spec 번호로 drive 찾기 |
 | `extension/tools/check-paths.cjs` | 기능 문서 · drive · 레시피의 절대경로 찾기 |
 | `extension/tools/ship-check.cjs` | 출시 전: 기능 브랜치가 확장 파일을 바꿨는지 · base 와 충돌 나는지 |
+| `extension/tools/publish-report.cjs` | 증명 보고서를 PR 댓글로 (캡처는 `vibe-proof` 브랜치) |
+| `extension/scripts/detect.cjs` | 프로젝트를 읽어 설정 값 추정 (setup «모르겠어요») |
+| `install/check.ps1` · `install/check.sh` | 준비물 확인 (· Windows `-Install`) |
+| `templates/starter/` | 빈 저장소용 앱 뼈대 |
 | `extension/tools/run-proof.cjs` | 서버 재시작 · 준비 명령 · drive · 판정 한 번에 |
 | `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
 | `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |

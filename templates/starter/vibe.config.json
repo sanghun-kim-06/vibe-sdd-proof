@@ -1,0 +1,6 @@
+{
+  "worktree": { "setup": "npm ci" },
+  "server": { "start": "npm start", "healthz": "/healthz" },
+  "testReports": { "vitest": "verify-out/sc-vitest.json" },
+  "proof": { "prepare": ["npx vitest run --reporter=json --outputFile=verify-out/sc-vitest.json"] }
+}

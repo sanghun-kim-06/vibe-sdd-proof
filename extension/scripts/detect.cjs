@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// 프로젝트를 읽어 vibe.config.json 값을 추정한다 — /vibe-setup 의 «모르겠어요» 선택지가 쓴다.
+//
+//   node scripts/detect.cjs            → 사람용 요약
+//   node scripts/detect.cjs --json     → { config: {...}, notes: [...], app: bool }
+//
+// 추정만 한다. 파일을 쓰지 않는다. 모르는 칸은 비워 두고 notes 에 이유를 적는다.
+const fs = require('fs');
+const path = require('path');
+const { findProjectRoot } = require('../lib/config.cjs');
+
+const root = findProjectRoot();
+const exists = (...p) => fs.existsSync(path.join(root, ...p));
+const readJson = (...p) => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, ...p), 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+const notes = [];
+const config = { proof: { prepare: [] }, testReports: {}, worktree: {}, server: {} };
+
+// 웹 앱이 루트 또는 흔한 하위 폴더에 있나
+const webDir = ['.', 'web', 'frontend', 'app', 'client'].find((d) => exists(d, 'package.json')) || null;
+const pkg = webDir ? readJson(webDir, 'package.json') : null;
+const deps = pkg ? { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) } : {};
+const scripts = (pkg && pkg.scripts) || {};
+const rel = (d, f) => (d === '.' ? f : `${d}/${f}`);
+const inDir = (d, cmd) => (d === '.' ? cmd : `cd ${d} && ${cmd}`);
+
+// 패키지 매니저 · 의존성 설치 (새 worktree 엔 node_modules 가 없다)
+const setup = [];
+if (webDir) {
+  if (exists(webDir, 'pnpm-lock.yaml')) setup.push(inDir(webDir, 'pnpm install --frozen-lockfile'));
+  else if (exists(webDir, 'yarn.lock')) setup.push(inDir(webDir, 'yarn install --frozen-lockfile'));
+  else if (exists(webDir, 'package-lock.json')) setup.push(inDir(webDir, 'npm ci'));
+  else setup.push(inDir(webDir, 'npm install'));
+}
+if (exists('uv.lock')) setup.push('uv sync');
+else if (exists('requirements.txt')) setup.push('pip install -r requirements.txt');
+if (setup.length) config.worktree.setup = setup.join(' && ');
+
+// 서버 기동
+if (pkg) {
+  const dev = scripts.dev || '';
+  const start = scripts.start || '';
+  let cmd = '';
+  if (/\bvite\b/.test(dev) || deps.vite) cmd = 'npm run dev -- --port {port} --strictPort';
+  else if (/\bnext\b/.test(dev) || deps.next) cmd = 'npm run dev -- -p {port}';
+  else if (start) cmd = 'npm start';
+  else if (dev) cmd = 'npm run dev';
+  if (cmd) {
+    config.server.start = cmd;
+    config.server.cwd = webDir;
+    config.server.healthz = '/';
+    if (cmd === 'npm start' || cmd === 'npm run dev') notes.push(`서버가 포트를 env PORT 로 받는지 확인 필요 (${cmd})`);
+  } else {
+    notes.push('package.json 에 dev · start 스크립트가 없어 서버 기동 명령을 모른다');
+  }
+}
+if (!config.server.start && (exists('pyproject.toml') || exists('requirements.txt'))) {
+  notes.push('파이썬 서버 기동 명령은 추정하지 않는다 (예: uvicorn app.main:app --port {port})');
+}
+
+// 테스트 리포트 (판정기가 SC id 를 찾는 JSON)
+if (deps.vitest) {
+  config.testReports.vitest = 'verify-out/sc-vitest.json';
+  config.proof.prepare.push(inDir(webDir, `npx vitest run --reporter=json --outputFile=${webDir === '.' ? '' : '../'}verify-out/sc-vitest.json`));
+} else if (deps.jest) {
+  config.testReports.vitest = 'verify-out/sc-jest.json';
+  config.proof.prepare.push(inDir(webDir, `npx jest --json --outputFile=${webDir === '.' ? '' : '../'}verify-out/sc-jest.json`));
+  notes.push('jest JSON 은 vitest 칸(testReports.vitest)으로 읽는다 (형식이 같다)');
+}
+const pyDir = ['.', 'api', 'backend', 'server'].find((d) => exists(d, 'pytest.ini')
+  || (exists(d, 'pyproject.toml') && /\[tool\.pytest/.test(fs.readFileSync(path.join(root, d, 'pyproject.toml'), 'utf8')))
+  || (exists(d, 'pyproject.toml') && exists(d, 'tests')));
+if (pyDir) {
+  config.testReports.pytest = 'verify-out/sc-pytest.json';
+  config.proof.prepare.push(inDir(pyDir, `pytest -q --json-report --json-report-file=${pyDir === '.' ? '' : '../'}verify-out/sc-pytest.json`));
+  notes.push(`pytest (${pyDir}) — JSON 리포트는 pytest-json-report 플러그인이 필요하다 (pip install pytest-json-report). DB 가 필요한 테스트면 env 를 확인`);
+}
+
+// 화면 증명
+const hasPlaywright = !!(deps.playwright || deps['@playwright/test']);
+if (webDir && !hasPlaywright) notes.push(`화면 증명에 playwright 가 필요하다: ${inDir(webDir, 'npm i -D playwright')}`);
+if (webDir && webDir !== '.') config.playwright = { modulePaths: [webDir] };
+
+const app = !!(pkg || exists('pyproject.toml') || exists('requirements.txt'));
+if (!app) notes.push('앱이 보이지 않는다 — 빈 저장소면 /vibe-setup 이 앱 뼈대(templates/starter)를 제안한다');
+
+// 빈 칸 정리
+for (const k of Object.keys(config)) {
+  const v = config[k];
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    for (const kk of Object.keys(v)) if (Array.isArray(v[kk]) && !v[kk].length) delete v[kk];
+    if (!Object.keys(v).length) delete config[k];
+  }
+}
+
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify({ app, webDir, config, notes }, null, 2));
+} else {
+  console.log(`앱: ${app ? (webDir ? `웹 (${webDir})` : '있음') : '없음'}`);
+  console.log(JSON.stringify(config, null, 2));
+  notes.forEach((n) => console.log(`- ${n}`));
+}

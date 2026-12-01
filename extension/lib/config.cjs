@@ -8,6 +8,7 @@ const PLUGIN_ROOT = path.resolve(__dirname, '..');
 
 const DEFAULTS = {
   specsDir: 'specs',
+  researchDir: 'docs/research',
   featuresDir: 'verify/features',
   drivesDir: 'verify/drives',
   evidenceDir: 'verify-out',
@@ -24,6 +25,7 @@ const DEFAULTS = {
     enabled: true,
     root: '../{repo}-{NNN}',
     branch: 'plan/{NNN}-{slug}',
+    tweakBranch: 'fix/{NNN}-{slug}',
     base: 'origin/main',
     setup: '',
   },

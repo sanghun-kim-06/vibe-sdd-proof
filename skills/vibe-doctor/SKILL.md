@@ -5,10 +5,11 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 
 # vibe-doctor
 
-`X` = `.specify/extensions/vibe` (프로젝트에 설치된 vibe 확장). 읽기만 한다. 고치지 않는다.
+`X` = `.specify/extensions/vibe` (프로젝트에 설치된 vibe 확장), `P` = 플러그인 루트. 읽기만 한다. 고치지 않는다.
 
 | 항목 | 확인 |
 |---|---|
+| 준비물 | `P/install/check.ps1` (Windows) · `P/install/check.sh` — 표를 그대로 보여 줌 |
 | git | `git --version` · 저장소 안인지 |
 | gh | `gh auth status` |
 | node ≥ 18 | `node --version` |
@@ -23,7 +24,8 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 | 모델 | `node X/tools/models.cjs --table` 이 에러 없이 나옴 |
 | 라우팅 | `CLAUDE.md` 또는 `AGENTS.md` 에 vibe-feature 라우팅 줄 |
 | playwright | 서버가 설정된 경우만: 프로젝트에서 `require('playwright')` 됨 |
-| 진행 중 기능 | `node X/scripts/bootstrap.cjs status --number <N>` (stateDir 의 *.json 마다) → `doctor` |
+| 진행 중 기능 | stateDir 의 `*.json` 마다 `bootstrap.cjs status --number <N>` (작은 수정 `<N>-<slug>.json` 은 `--tweak --slug <slug>`) → `doctor` |
+| PR 보고서 | 출시한 PR 에 «증명 보고서» 댓글이 있는지 · `vibe-proof` 브랜치에 캡처가 있는지 |
 | 판정기 | `node X/scripts/self-test.cjs` |
 
 출력: 항목 / ok·fail / 고치는 법 (명령 한 줄 또는 `/vibe-setup`).

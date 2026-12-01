@@ -25,12 +25,26 @@ if (!specs) {
   process.exit(2);
 }
 
-function baseFromState() {
+/** 이 worktree 의 bootstrap 상태 — 기능(NNN.json) · 작은 수정(NNN-slug.json) 둘 다. 이 폴더에서 띄운 것을 우선 */
+function findState() {
   const num = (specs.match(/^(\d+)/) || [])[1];
-  if (!num) return null;
-  const f = path.join(cfg.stateDir, `${num.padStart(3, '0')}.json`);
-  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).base : null;
+  if (!num || !fs.existsSync(cfg.stateDir)) return null;
+  const NNN = num.padStart(3, '0');
+  const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+  const states = fs.readdirSync(cfg.stateDir)
+    .filter((f) => f === `${NNN}.json` || (f.startsWith(`${NNN}-`) && f.endsWith('.json') && !f.endsWith('-server.log')))
+    .map((f) => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(cfg.stateDir, f), 'utf8'));
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  return states.find((s) => same(s.worktree, cfg.root)) || states.find((s) => !s.tweak) || null;
 }
+const state = findState();
+const baseFromState = () => (state ? state.base : null);
 
 const found = resolveAutoProof(specs, cfg);
 if (!found.length) {
@@ -41,10 +55,9 @@ if (!found.length) {
 const runId = arg('run-id') || process.env.RUN_ID || new Date().toISOString().replace(/[:.]/g, '-');
 
 // 준비: 서버를 새 코드로 → 설정된 준비 명령(테스트 리포트 등)을 순서대로
-const num = (specs.match(/^(\d+)/) || [])[1];
-if (cfg.proof.restartServer && num && !arg('base') && !process.env.BASE
-  && fs.existsSync(path.join(cfg.stateDir, `${num.padStart(3, '0')}.json`))) {
-  const r = spawnSync(process.execPath, [path.join(PLUGIN_ROOT, 'scripts/bootstrap.cjs'), 'restart', '--number', String(parseInt(num, 10))],
+if (cfg.proof.restartServer && state && !arg('base') && !process.env.BASE) {
+  const r = spawnSync(process.execPath, [path.join(PLUGIN_ROOT, 'scripts/bootstrap.cjs'), 'restart', '--number', String(parseInt(state.number, 10)),
+    ...(state.tweak ? ['--tweak', '--slug', state.slug] : [])],
     { stdio: 'inherit', cwd: cfg.root });
   if (r.status !== 0) {
     console.error('서버 재시작 실패 — bootstrap doctor 로 확인');

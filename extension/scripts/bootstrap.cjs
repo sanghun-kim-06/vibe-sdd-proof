@@ -8,6 +8,9 @@
 //   node scripts/bootstrap.cjs doctor  --number 10
 //   node scripts/bootstrap.cjs cleanup --number 10
 //
+// 작은 수정 (이미 있는 기능 NNN 을 고침): 위 명령마다 --tweak --slug <짧은 이름>
+//   브랜치 worktree.tweakBranch (기본 fix/{NNN}-{slug}) · worktree 는 기본 경로 + '-<slug>' · 상태 <NNN>-<slug>.json
+//
 // 무엇을 할지는 vibe.config.json 이 정한다. 비어 있는 단계는 건너뛴다.
 //   worktree.root/branch/base/setup · db.create/migrate/seed · server.start/cwd/healthz/env
 // 명령 안 치환자: {NNN} {slug} {port} {db} {worktree} {repo}
@@ -33,6 +36,8 @@ function nextNumber() {
     const m = String(s).match(/(?:^|[/\\-])(\d{3})(?=-|\.json$|$)/);
     if (m) used.add(parseInt(m[1], 10));
   };
+  // 다른 사람이 원격에 올린 기능 번호도 피한다
+  spawnSync('git', ['fetch', '-q', cfg.worktree.base.split('/')[0]], { cwd: cfg.mainRoot });
   const specs = path.join(cfg.mainRoot, cfg.specsDir);
   if (fs.existsSync(specs)) fs.readdirSync(specs).forEach(take);
   const git = (args) => {
@@ -57,7 +62,13 @@ if (!['launch', 'restart', 'status', 'doctor', 'cleanup'].includes(cmd) || Numbe
   process.exit(2);
 }
 const NNN = String(number).padStart(3, '0');
-const stateFile = path.join(cfg.stateDir, `${NNN}.json`);
+const TWEAK = rest.includes('--tweak');
+const SLUG = arg('slug', TWEAK ? '' : 'feature');
+if (TWEAK && !SLUG) {
+  console.error('--tweak 에는 --slug <짧은 이름> 이 필요하다');
+  process.exit(2);
+}
+const stateFile = path.join(cfg.stateDir, TWEAK ? `${NNN}-${SLUG}.json` : `${NNN}.json`);
 
 const readState = () => (fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : null);
 function saveState(s) {
@@ -90,21 +101,54 @@ async function findPort(start) {
 
 function ensureWorktree(vars) {
   if (!cfg.worktree.enabled || rest.includes('--no-worktree')) return cfg.root;
-  const wt = path.resolve(cfg.mainRoot, fill(cfg.worktree.root, vars));
+  const wt = path.resolve(cfg.mainRoot, fill(cfg.worktree.root, vars) + (TWEAK ? `-${vars.slug}` : ''));
   if (fs.existsSync(wt)) {
     const dirty = execSync('git status --porcelain', { cwd: wt }).toString().trim();
     if (dirty) throw new Error(`이미 있는 worktree 가 dirty: ${wt} — 정리하거나 다른 번호`);
     console.log(`worktree 재사용: ${wt}`);
     return wt;
   }
-  const branch = fill(cfg.worktree.branch, vars);
+  const branch = fill(TWEAK ? cfg.worktree.tweakBranch : cfg.worktree.branch, vars);
   const remote = cfg.worktree.base.split('/')[0];
   spawnSync('git', ['fetch', remote], { cwd: cfg.mainRoot, stdio: 'inherit' });
   const r = spawnSync('git', ['worktree', 'add', wt, '-b', branch, cfg.worktree.base], { cwd: cfg.mainRoot, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('git worktree add 실패');
+  carryResearch(wt);
   // 새 worktree 엔 node_modules 같은 무시 파일이 없다 → 설치 명령
   if (cfg.worktree.setup) sh(fill(cfg.worktree.setup, vars), wt, process.env);
   return wt;
+}
+
+/**
+ * 원격 base 에 아직 없는 리서치(커밋 안 함 · 푸시 안 함)를 새 worktree 로 옮긴다.
+ * vibe-research 직후 바로 기능을 만들 때 문서가 증발하지 않게. 옮긴 파일은 기능 브랜치에 같이 커밋된다.
+ */
+function carryResearch(wt) {
+  const rel = cfg.researchDir;
+  const src = path.join(cfg.mainRoot, rel);
+  if (!rel || !fs.existsSync(src)) return;
+  // base 에 없는 것 = 커밋 안 한 것(새 파일 · 고친 파일) + 커밋은 했지만 base 에 아직 없는 것
+  const lines = (args) => {
+    const r = spawnSync('git', args, { cwd: cfg.mainRoot, encoding: 'utf8' });
+    return r.status === 0 ? r.stdout.split('\n').map((l) => l.trim()).filter(Boolean) : [];
+  };
+  const files = new Set([
+    ...lines(['ls-files', '--others', '--exclude-standard', '--', rel]),
+    ...lines(['diff', '--name-only', 'HEAD', '--', rel]),
+    ...lines(['diff', '--name-only', cfg.worktree.base, 'HEAD', '--', rel]),
+  ]);
+  const moved = [];
+  for (const f of files) {
+    const from = path.join(cfg.mainRoot, f);
+    if (!fs.existsSync(from) || fs.statSync(from).isDirectory()) continue;
+    const to = path.join(wt, f);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(from, to);
+    moved.push(f.replace(/\\/g, '/'));
+  }
+  if (moved.length) {
+    console.log(`리서치 ${moved.length}건이 원격 base 에 없어 새 작업 폴더로 옮김 (기능 PR 에 같이 들어간다): ${moved.slice(0, 5).join(', ')}${moved.length > 5 ? ' …' : ''}`);
+  }
 }
 
 async function waitHealthy(base) {
@@ -143,7 +187,7 @@ function killTree(pid) {
 
 async function launch() {
   if (readState()) throw new Error(`상태 파일이 이미 있다: ${stateFile} — 먼저 cleanup --number ${number}`);
-  const slug = arg('slug', 'feature');
+  const slug = SLUG;
   const vars = { NNN, slug, repo: cfg.repo };
   vars.worktree = ensureWorktree(vars);
   vars.port = await findPort(cfg.server.portBase + number);
@@ -154,7 +198,7 @@ async function launch() {
     if (cfg.db[step]) sh(fill(cfg.db[step], vars), vars.worktree, serverEnv(vars));
   }
 
-  const state = { number: NNN, slug, worktree: vars.worktree, port: vars.port, base, db: vars.db || null, pid: null, at: new Date().toISOString() };
+  const state = { number: NNN, slug, tweak: TWEAK, worktree: vars.worktree, port: vars.port, base, db: vars.db || null, pid: null, at: new Date().toISOString() };
   await startServer(state);
   console.log(JSON.stringify(state));
 }

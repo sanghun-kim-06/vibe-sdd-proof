@@ -44,12 +44,46 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
    - 시킬 것: `specs/` 와 소스에서 이번 요청과 같은 일을 하는 기능 · 이번 요청이 붙을 자리를 찾아라.
    - 돌려받을 것: **`중복 여부 · 관련 파일 경로 · 2줄 요약` 만**. 코드 원문 · 검색 로그는 받지 않는다 (본진 컨텍스트에 남기지 않는다). 코드가 필요하면 받은 경로로 직접 읽는다.
 3. 겹치는 기능 · 접점이 있으면 **아무것도 만들기 전에** 묻는다 (AskUserQuestion):
-   - «이미 있는 `NNN-slug` 를 고칠까 (추천)» → 그 기능의 worktree · 브랜치에서 spec 을 고치는 흐름. 새 번호 · 새 worktree 를 만들지 않는다.
+   - 요청이 아래 «작은 수정» 조건에 맞으면 첫 선택지: «`NNN-slug` 를 작은 수정으로 바로 (추천) — 확인 한 번 뒤 고치고 증명 · PR» → «작은 수정» 절로.
+   - «이미 있는 `NNN-slug` 를 고칠까» → 그 기능의 worktree · 브랜치에서 spec 을 고치는 흐름 (전체 단계). 새 번호 · 새 worktree 를 만들지 않는다.
    - «새 기능으로 만들까» → 아래 0 준비로.
 4. 겹침이 없으면 한 줄 남기고 넘어간다: `[vibe] 중복 없음 — INDEX n줄 · 리서치 r줄 · 기존 접점 m곳` (인덱스가 없었으면 `INDEX 없음 → Explore 1회`).
 5. 확인 결과(`새 기능` 또는 `기존 NNN 확장`)를 judge 에게 넘기는 것에 한 줄로 붙인다 — judge 는 이 줄이 없으면 시작하지 않는다.
    - 이번 요청에 닿는 리서치 문서가 있으면 그 경로(`docs/research/YYYY-MM-DD-<slug>.md`)도 함께 넘긴다 — judge 가 `1 specify + 2 clarify` · `3 plan` 에서 그 문서의 결론 · 추출 규격을 그대로 참고하고, 같은 것을 다시 조사하지 않는다. 문서가 여럿이면 2개까지.
    - 닿는 문서가 없고 조사가 먼저 필요하면 `vibe-research` 로 넘긴다고 한 줄 알린다 (기능 흐름을 멈추지 않고 조사만 먼저 — 결과 문서 경로를 받아 1 specify 로).
+
+## 작은 수정 (tweak)
+
+«버튼 문구만 바꿔줘» 에 specify 부터 관문 두 번을 다 돌면 아무도 안 쓴다. 이미 있는 기능을 **조금** 고치는 요청은 짧은 길로 간다.
+
+**조건 (전부 맞아야)** — 0-0 에서 네가 판단한다. 애매하면 전체 길.
+- 이미 있는 기능 `NNN` 하나 안에서 끝난다 (INDEX · spec 으로 확인)
+- 바뀌는 것이 문구 · 값 · 제한 · 배치 · 스타일, 또는 SC 를 1개 더하는 정도
+- 새 화면 · 새 경로 · 새 저장 데이터 · 새 외부 의존이 없다
+- 고칠 파일이 대략 3개 이하
+
+**순서**
+
+| 순서 | 역할 | 할 일 |
+|---|---|---|
+| T0 | run | 기능 NNN 이 **base 에 이미 머지됐으면** `bootstrap.cjs launch --number NNN --slug <짧은 이름> --tweak` → 브랜치 `fix/NNN-<짧은 이름>` · 새 worktree. **아직 PR 이 열려 있으면** 새 브랜치를 만들지 않고 그 기능의 worktree · 브랜치에서 고친다 (같은 PR 에 커밋이 더해진다) |
+| T1 | judgment | 한 호출: spec 의 바뀌는 SC 를 고치고(또는 1개 더함) `## Clarifications` 에 `- YYYY-MM-DD 작은 수정: <무엇을 왜>` 한 줄 · plan 의 «SC 증명 수단» 표의 해당 행 · tasks 끝에 `## 수정 YYYY-MM-DD` phase (구현 task + drive 의 해당 SC check 고치기). hook(check-spec · check-paths)은 그대로. **조건을 벗어나면**(새 화면 · 데이터가 필요) 고치지 말고 `questions` 로 «전체 길로 바꿀까» |
+| T1-G | 너 | 수정 관문 (아래 출력). 승인 전엔 고치지 않는다 |
+| T2 | build | Spec Kit implement 로 `수정` phase 만. 끝에 hook 이 증명 — 바뀐 SC 뿐 아니라 **그 기능의 SC 전부**가 다시 PASS 여야 한다 (다른 곳이 깨지지 않았는지) |
+| T3 | judgment | 바뀐 SC 만 의미 검토 |
+| T4 | run → 너 | «됐다» → «출시» 그대로 (PR 제목 `fix(NNN): <한 줄>`) |
+
+수정 관문:
+
+```text
+[vibe NNN] 작은 수정 — 확인해 줘
+바뀌는 것: SC-00x  전 «…»  →  후 «…»   (전부)
+새로 생기는 것: SC-00y «…»  (있으면)
+고칠 곳: 파일 n개 · 증명 다시 돌릴 SC 전부(n개)
+좋으면 «승인».
+```
+
+중간에 조건을 벗어나면 (예: 구현하다 보니 새 저장 데이터가 필요) 멈추고 묻는다 — «전체 길로 바꿀까 (추천) / 범위를 줄일까». 전체 길이면 같은 브랜치에서 plan 부터.
 
 ## 단계 묶음
 
@@ -115,7 +149,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 순서 | 역할 | 할 일 |
 |---|---|---|
 | 0-0 사전 확인 | 너 (+ Explore 1회) | 새 번호를 잡기 전에 `specs/INDEX.md` + `docs/research/INDEX.md` → 모자라면 일회용 `Explore` 1회. 겹치면 만들기 전에 «기존 기능을 고칠까 / 새로 만들까», 닿는 리서치 문서는 경로로 judge 에 넘긴다 (위 «0-0 사전 확인») |
-| 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서 |
+| 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서. 원격 base 에 아직 없는 리서치(커밋 · 푸시 안 함)는 bootstrap 이 새 worktree 로 옮긴다 — 출력에 «리서치 n건 … 옮김» 이 있으면 사용자에게 한 줄: «방금 리서치는 이 기능 PR 에 같이 들어가요». judge 에 넘기는 리서치 경로는 **worktree 안** 경로로 |
 | 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. 정하자면 `vibe-setup` «2-3. 헌법» 의 예시 · 질문 그대로 채운다 (아래 «헌법») |
 | 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음). hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
 | 2-G | 너 | spec 관문 |
@@ -167,7 +201,7 @@ runner 에게 이 순서 그대로. 앞이 실패하면 멈추고 너에게 돌�
 
    ## 증명
    JUDGE PASS · SC n건 · N/A n건 · 의미 검토 <문제 없음 | …>
-   보고서: <evidenceDir 경로> (로컬)
+   SC 표와 화면 캡처는 아래 «증명 보고서» 댓글
 
    ## SC
    - SC-001: <문장 그대로>
@@ -176,7 +210,9 @@ runner 에게 이 순서 그대로. 앞이 실패하면 멈추고 너에게 돌�
    ## 사람이 확인한 것
    spec 관문 · plan 관문 · 질문 n개 (단계별 개수) · 이번에 막은 규칙 n건
    ```
-6. `gh pr view --json url,mergeable` — `CONFLICTING` 이면 2 로 (그 사이 base 가 움직였다).
+6. `node X/tools/publish-report.cjs --specs <NNN-dir>` — 가장 최근 증명 보고서를 PR 댓글로 (쉬운 말 요약 · SC 표 · 캡처). 캡처는 같은 저장소의 `vibe-proof` 브랜치에 올라간다 (코드 브랜치 · main 과 섞이지 않음). 폰으로 PR 을 열어도 보인다. 증명을 다시 돌렸으면 다시 올린다.
+7. `gh pr view --json url,mergeable` — `CONFLICTING` 이면 2 로 (그 사이 base 가 움직였다).
+8. 사용자에게: PR 링크 · «증명 보고서» 댓글 링크.
 
 ## 교정을 규칙으로 (correct)
 
