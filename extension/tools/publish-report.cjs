@@ -13,6 +13,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { loadConfig } = require('../lib/config.cjs');
 const { resolveAutoProof } = require('./resolve-auto-proof.cjs');
+const { ghSpawn } = require('../lib/gh.cjs');
 
 const BRANCH = 'vibe-proof';
 const MAX_SHOTS = 12;
@@ -22,7 +23,7 @@ function arg(name) {
   return i >= 0 ? process.argv[i + 1] : null;
 }
 function run(cmd, args, opts = {}) {
-  const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
+  const r = cmd === 'gh' ? ghSpawn(args, opts) : spawnSync(cmd, args, { encoding: 'utf8', ...opts });
   if (r.status !== 0 && !opts.allowFail) {
     throw new Error(`${cmd} ${args.join(' ')} 실패: ${(r.stderr || r.stdout || '').trim().split('\n').slice(-3).join(' | ')}`);
   }
@@ -36,6 +37,14 @@ if (!specs) {
   process.exit(2);
 }
 const dry = process.argv.includes('--dry-run');
+
+// 증명한 커밋 — 댓글 표식에 적어 verify-seal 이 «낡은 증명» 을 가려낸다. 커밋 안 된 변경이 있으면 이 SHA 가 증명한 코드를 가리키지 못하므로 댓글을 달지 않는다.
+const headSha = run('git', ['rev-parse', 'HEAD'], { cwd: cfg.root, allowFail: true });
+const dirty = run('git', ['status', '--porcelain', '-uno'], { cwd: cfg.root, allowFail: true });
+if (dirty && !dry) {
+  console.error(`커밋 안 된 변경이 있다 — 증명한 코드와 커밋이 달라 댓글을 달지 않는다. 커밋한 뒤 run-proof 부터 다시 돌려라:\n${dirty.split('\n').slice(0, 5).map((l) => `  ${l}`).join('\n')}`);
+  process.exit(1);
+}
 
 // 1. 보고서 찾기
 const feature = resolveAutoProof(specs, cfg)[0];
@@ -102,7 +111,7 @@ const okAll = result.ok && !count('fail') && (!checksRes || checksRes.ok);
 const esc = (s) => String(s || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 const lines = [];
-lines.push(`<!-- vibe-proof:${specs} -->`);
+lines.push(`<!-- vibe-proof:${specs}${headSha ? ` head=${headSha}` : ''} -->`);
 lines.push(`### ${okAll ? '✅' : '❌'} 증명 보고서 — ${specs}`);
 lines.push('');
 lines.push(okAll

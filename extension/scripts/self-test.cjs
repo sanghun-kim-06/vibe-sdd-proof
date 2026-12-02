@@ -203,6 +203,79 @@ try {
   const slow = runTimedSync(`"${process.execPath}" -e "setTimeout(()=>{},60000)"`, { timeoutSec: 1, stdio: 'ignore' });
   expect('깨기: prepare 시간 초과 → 멈추고 실패', slow.timedOut && Date.now() - t0 < 15000);
   expect('prepare 정상 종료 코드 전달', runTimedSync('node -e "process.exit(3)"', { timeoutSec: 30, stdio: 'ignore' }).status === 3);
+  // 봉인 (낡은 증명 막기) — 임시 git + 가짜 gh, 네트워크 없이
+  {
+    const t2 = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-seal-'));
+    try {
+      const env2 = { ...process.env, VIBE_PROJECT_ROOT: t2 };
+      const n2 = (script, args, extra = {}) => spawnSync(process.execPath, [path.join(PLUGIN, script), ...args], { env: { ...env2, ...extra }, encoding: 'utf8' });
+      const g2 = (args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: t2, encoding: 'utf8' });
+      const head2 = () => g2(['rev-parse', 'HEAD']).stdout.trim();
+      fs.mkdirSync(path.join(t2, 'specs', specs), { recursive: true });
+      fs.copyFileSync(path.join(specDir, 'spec.md'), path.join(t2, 'specs', specs, 'spec.md'));
+      fs.writeFileSync(path.join(t2, 'vibe.config.json'), '{}');
+      fs.writeFileSync(path.join(t2, '.gitignore'), 'verify-out/\n');
+      fs.writeFileSync(path.join(t2, 'src.txt'), '1\n');
+      fs.writeFileSync(path.join(t2, 'specs', 'INDEX.md'), '# index\n');
+      n2('tools/drive-scaffold.cjs', ['--id', 'demo', '--specs', specs]);
+      g2(['init', '-q', '-b', 'main']); g2(['add', '-A']); g2(['commit', '-q', '-m', 'init']);
+
+      // 가짜 gh: repo view · pr comment · pr view
+      const fakeGh = path.join(t2, '..', `fake-gh-${path.basename(t2)}.cjs`);
+      const prFile = path.join(t2, '..', `pr-${path.basename(t2)}.json`);
+      const commentFile = path.join(t2, '..', `comment-${path.basename(t2)}.md`);
+      fs.writeFileSync(fakeGh, `const fs=require('fs');const a=process.argv.slice(2);
+if(a[0]==='repo')console.log('o/r');
+else if(a[0]==='pr'&&a[1]==='comment'){fs.copyFileSync(a[a.indexOf('--body-file')+1],process.env.FAKE_COMMENT);console.log('https://example.com/c/1');}
+else if(a[0]==='pr'&&a[1]==='view')console.log(fs.readFileSync(process.env.FAKE_PR,'utf8'));
+else process.exit(1);`);
+      const fake = { VIBE_GH_JS: fakeGh, FAKE_PR: prFile, FAKE_COMMENT: commentFile };
+
+      // publish-report: 결과 하나를 만들어 댓글로
+      const out2 = path.join(t2, 'verify-out', 'r1', 'demo');
+      fs.mkdirSync(out2, { recursive: true });
+      fs.writeFileSync(path.join(out2, 'result.json'), JSON.stringify({ ok: true, sc: [], shots: [], checks: [] }));
+      fs.writeFileSync(path.join(t2, 'src.txt'), 'dirty\n');
+      const dirtyPub = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
+      expect('깨기: 더러운 트리 → 댓글 거부', dirtyPub.status === 1 && /커밋 안 된 변경/.test(dirtyPub.stderr) && !fs.existsSync(commentFile));
+      g2(['checkout', '-q', '--', 'src.txt']);
+      const pub = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
+      const sealed = head2();
+      const body = fs.existsSync(commentFile) ? fs.readFileSync(commentFile, 'utf8') : '';
+      expect('깨끗한 트리 → 댓글 표식에 head 전체 SHA', pub.status === 0 && body.includes(`<!-- vibe-proof:${specs} head=${sealed} -->`));
+
+      const verify = (comments, extra = []) => {
+        fs.writeFileSync(prFile, JSON.stringify({ headRefOid: head2(), comments: comments.map((b) => ({ body: b })) }));
+        return n2('tools/verify-seal.cjs', ['--pr', '1', '--json', ...extra], fake);
+      };
+      const code = (r) => { try { return JSON.parse(r.stdout).features[0].code; } catch { return `(${r.status}) ${r.stderr}`; } };
+      const ok1 = verify([body]);
+      expect('봉인 맞음 (같은 커밋) → OK · exit 0', ok1.status === 0 && code(ok1) === 'OK');
+
+      fs.writeFileSync(path.join(t2, 'specs', 'INDEX.md'), '# index\n- 001\n');
+      g2(['commit', '-q', '-am', 'index']);
+      const ok2 = verify([body]);
+      expect('INDEX.md 만 바뀐 커밋 → OK', ok2.status === 0 && code(ok2) === 'OK');
+
+      fs.writeFileSync(path.join(t2, 'src.txt'), '2\n');
+      g2(['commit', '-q', '-am', 'code']);
+      const stale = verify([body]);
+      expect('깨기: 허용 밖 파일이 바뀐 커밋 → STALE_HEAD · exit 1', stale.status === 1 && code(stale) === 'STALE_HEAD');
+      expect('허용 경로를 늘리면 통과 (--allow-paths)', verify([body], ['--allow-paths', 'specs/INDEX.md,src.txt']).status === 0);
+
+      const none = verify(['그냥 댓글']);
+      expect('깨기: 표식 없음 → NO_MARKER', none.status === 1 && code(none) === 'NO_MARKER');
+      const old = verify([`<!-- vibe-proof:${specs} -->\n### ✅ 증명 보고서`]);
+      expect('깨기: head 없는 옛 표식 → NO_SEAL', old.status === 1 && code(old) === 'NO_SEAL');
+      const newest = verify([`<!-- vibe-proof:${specs} head=${head2()} -->`, body]);
+      expect('같은 기능 댓글이 여럿이면 마지막이 이긴다 (낡은 쪽 → STALE_HEAD)', code(newest) === 'STALE_HEAD');
+      fs.rmSync(prFile);
+      expect('도구 오류(gh 읽기 실패) → exit 2', n2('tools/verify-seal.cjs', ['--pr', '1'], fake).status === 2);
+      for (const f of [fakeGh, commentFile]) fs.rmSync(f, { force: true });
+    } finally {
+      fs.rmSync(t2, { recursive: true, force: true });
+    }
+  }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
