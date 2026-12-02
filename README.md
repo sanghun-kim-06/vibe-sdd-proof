@@ -65,6 +65,18 @@ Windows 에서 빠진 것을 한 번에 설치하려면 내려받아 `check.ps1 
 | vibe | 증명 때 공통 검사를 돌리고, base 에서도 실패하던 것은 ⚠ 표시만, **새로 깨뜨린 것만** 막고 고친다. PR 뒤엔 CI 를 기다려 요약 |
 | 비개발자 | 보고서의 «공통 검사 ✅» 만 본다 |
 
+base 비교를 믿을 수 있게:
+
+- base 가 **환경 탓**(명령 · 모듈 없음, 시간 초과)으로 실패하면 «base 비교 불가» 로 보고 새 실패로 친다. 이 결과는 캐시하지 않는다 — `worktree.setup` 을 채우면 바로 다시 돈다.
+- 검사에 `report`(junit xml · pytest-json-report · vitest json 경로)를 주면 **실패한 테스트 이름 단위**로 비교한다. 없으면 검사 이름 단위로만 보고 «이름 단위 비교 불가» 를 표시한다.
+  `{ "name": "pytest", "run": "pytest -q --junitxml=verify-out/junit.xml", "cwd": "api", "report": "verify-out/junit.xml" }`
+
+worktree 끼리 DB 를 나누려면:
+
+- `proof.prepare` · `checks` 명령에 `{db}` `{port}` `{NNN}` 을 쓸 수 있다 (bootstrap 상태에서 채움).
+- `"proof": { "env": "server" }` 면 prepare · checks 가 `server.env`(치환된 `DATABASE_URL` 등) · `PORT` 를 물려받는다. 기본은 끔.
+- `proof.timeoutSec`(기본 900초)를 넘은 prepare 는 자식 프로세스까지 끝내고 실패로 친다.
+
 검사를 끄거나 약하게 만드는 변경(설정 파일 · `eslint-disable` · `@ts-ignore` · `noqa` · `.skip` · `.only`)은 출시 전 검사가 막고 «개발자 리뷰 필요» 로 PR 에 표시한다. 교정으로 생긴 규칙도 같은 표시로 개발자 리뷰를 거친다.
 
 ## 입구와 속
