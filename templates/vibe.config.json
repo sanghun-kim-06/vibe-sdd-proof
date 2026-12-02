@@ -30,7 +30,9 @@
   },
   "proof": {
     "prepare": [],
-    "restartServer": true
+    "restartServer": true,
+    "env": "",
+    "timeoutSec": 900
   },
   "gates": {
     "plan": true

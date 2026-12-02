@@ -176,6 +176,33 @@ try {
   expect('checks 를 명령 한 줄로도 받음', node('tools/run-checks.cjs', ['--no-baseline']).status === 0);
   fs.writeFileSync(cfgPath, '{}');
   expect('checks 없음 → 통과 (설정 없음 표시)', /설정 없음/.test(node('tools/run-checks.cjs', ['--no-baseline']).stdout));
+
+  // base 비교 판정 (#5) — 함수 단위
+  const { compare, failedTests, envFailure } = require(path.join(PLUGIN, 'tools/run-checks.cjs'));
+  const envFail = { ok: false, exit: 1, tail: "ModuleNotFoundError: No module named 'fastapi'" };
+  expect('base 환경 탓 실패 감지 (모듈 없음)', envFailure(envFail) && envFailure({ ok: false, exit: 'timeout', tail: '' }));
+  expect('코드 탓 실패는 환경 탓 아님', !envFailure({ ok: false, exit: 1, tail: 'assert 1 == 2' }));
+  expect('깨기: base 환경 탓 → 새 실패 (비교 불가)', compare({ ok: false }, { ...envFail, envFail: true }).status === 'new');
+  expect('깨기: base 에 없던 실패 테스트 → 새 실패',
+    compare({ ok: false, failedTests: ['a', 'b'] }, { ok: false, failedTests: ['a'] }).status === 'new');
+  expect('같은 테스트만 실패 → 기존 실패',
+    compare({ ok: false, failedTests: ['a'] }, { ok: false, failedTests: ['a', 'c'] }).status === 'existing');
+  expect('리포트 없으면 이름 단위 비교 불가 표시', /이름 단위 비교 불가/.test(compare({ ok: false }, { ok: false }).note));
+  const junit = path.join(tmp, 'junit.xml');
+  fs.writeFileSync(junit, '<testsuite><testcase classname="t" name="ok"/><testcase classname="t" name="bad"><failure>x</failure></testcase></testsuite>');
+  const pyj = path.join(tmp, 'py.json');
+  fs.writeFileSync(pyj, JSON.stringify({ tests: [{ nodeid: 'a::x', outcome: 'passed' }, { nodeid: 'a::y', outcome: 'failed' }] }));
+  const vj = path.join(tmp, 'v.json');
+  fs.writeFileSync(vj, JSON.stringify({ testResults: [{ name: '/x/s.test.ts', assertionResults: [{ fullName: 'f', status: 'failed' }, { fullName: 'g', status: 'passed' }] }] }));
+  expect('실패 테스트 읽기: junit · pytest json · vitest json',
+    failedTests(junit).join() === 't::bad' && failedTests(pyj).join() === 'a::y' && failedTests(vj).join() === 's.test.ts::f');
+
+  // prepare 시간 제한 (#4) — 손자 프로세스까지 끝낸다
+  const { runTimedSync } = require(path.join(PLUGIN, 'lib/run-timed.cjs'));
+  const t0 = Date.now();
+  const slow = runTimedSync(`"${process.execPath}" -e "setTimeout(()=>{},60000)"`, { timeoutSec: 1, stdio: 'ignore' });
+  expect('깨기: prepare 시간 초과 → 멈추고 실패', slow.timedOut && Date.now() - t0 < 15000);
+  expect('prepare 정상 종료 코드 전달', runTimedSync('node -e "process.exit(3)"', { timeoutSec: 30, stdio: 'ignore' }).status === 3);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

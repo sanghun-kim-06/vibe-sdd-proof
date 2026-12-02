@@ -54,10 +54,16 @@ const DEFAULTS = {
     host: 'claude-code',
     budget: 'medium',
   },
-  // run-proof 가 drive 전에 순서대로 돌리는 명령 (테스트 JSON 리포트 등). {runId} 치환.
+  // run-proof 가 drive 전에 순서대로 돌리는 명령 (테스트 JSON 리포트 등).
+  //   prepare · checks 에 {runId} {NNN} {slug} {port} {db} {worktree} {repo} 치환 (bootstrap 상태에서).
+  //   env: 'server' 면 prepare · checks 가 server.env(치환된 값) · PORT 를 물려받는다 — 기능별 DB 로 테스트.
+  //        비우면 지금 셸의 env 그대로 (server.env 에 다른 값이 섞여 있을 수 있어 기본은 끔).
+  //   timeoutSec: prepare 명령 하나의 제한 시간 (넘으면 죽이고 실패로 친다).
   proof: {
     prepare: [],
     restartServer: true,
+    env: '',
+    timeoutSec: 900,
   },
   // 공통 검사 — 개발자가 관리하는 명령을 가리키기만 한다 (목록을 여기서 다시 만들지 않는다).
   //   "checks": "npm run verify"  또는  [{ "name": "lint", "run": "npm run lint", "cwd": "web", "timeoutSec": 600 }]

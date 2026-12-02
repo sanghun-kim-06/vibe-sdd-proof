@@ -13,6 +13,7 @@ const { loadConfig, PLUGIN_ROOT, fill } = require('../lib/config.cjs');
 const { resolveAutoProof } = require('./resolve-auto-proof.cjs');
 const { judge } = require('./judge-sc-evidence.cjs');
 const { runChecks, summaryLine } = require('./run-checks.cjs');
+const { runTimedSync } = require('../lib/run-timed.cjs');
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -65,23 +66,44 @@ if (cfg.proof.restartServer && state && !arg('base') && !process.env.BASE) {
     process.exit(1);
   }
 }
+// prepare · checks 에 넘길 치환값과 env — 기능별 DB · 포트 (worktree 끼리 같은 DB 를 쓰지 않게)
+const vars = {
+  runId,
+  repo: cfg.repo,
+  worktree: cfg.root,
+  ...(state ? { NNN: state.number, slug: state.slug, port: state.port, db: state.db || '' } : {}),
+};
+let prepEnv = process.env;
+if (cfg.proof.env === 'server') {
+  if (!state) console.error('proof.env=server 인데 bootstrap 상태가 없다 — 지금 셸의 env 로 돈다');
+  else {
+    prepEnv = { ...process.env, PORT: String(state.port) };
+    for (const [k, v] of Object.entries(cfg.server.env || {})) prepEnv[k] = fill(v, vars);
+  }
+}
+
+let prepFailed = false;
 for (const c of cfg.proof.prepare || []) {
-  const command = fill(c, { runId });
+  const command = fill(c, vars);
   console.log(`$ ${command}`);
-  const r = spawnSync(command, { stdio: 'inherit', cwd: cfg.root, shell: true });
-  if (r.status !== 0) console.error(`준비 명령 실패 (exit ${r.status}) — 계속하지만 판정에서 걸린다: ${command}`);
+  const sec = cfg.proof.timeoutSec || 900;
+  const r = runTimedSync(command, { timeoutSec: sec, cwd: cfg.root, env: prepEnv });
+  if (r.timedOut) {
+    prepFailed = true;
+    console.error(`준비 명령 시간 초과 (${sec}초, proof.timeoutSec) — 멈춤 · 잠금 대기일 수 있다: ${command}`);
+  } else if (r.status !== 0) console.error(`준비 명령 실패 (exit ${r.status}) — 계속하지만 판정에서 걸린다: ${command}`);
 }
 
 // 공통 검사 (린트 · 전체 테스트 · 빌드 — 개발자가 관리하는 명령). 새 실패만 막는다.
 let checks = null;
 if (!process.argv.includes('--no-checks')) {
-  checks = runChecks({ cfg });
+  checks = runChecks({ cfg, vars, env: prepEnv });
   console.log(`\n${summaryLine(checks)}`);
   for (const r of checks.results.filter((x) => x.status === 'new')) console.error(`--- ${r.name} (${r.run}) exit ${r.exit}\n${r.tail}`);
 }
 
 const base = arg('base') || process.env.BASE || baseFromState();
-let allOk = !checks || checks.ok;
+let allOk = (!checks || checks.ok) && !prepFailed;
 
 for (const f of found) {
   console.log(`\n== ${f.featureId} · ${f.drive}`);
@@ -105,7 +127,7 @@ for (const f of found) {
     if (fs.existsSync(html)) {
       const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
       const fails = checks.results.filter((x) => x.status !== 'ok')
-        .map((x) => `<details><summary>${esc(x.name)} — ${x.status === 'new' ? '새 실패' : 'base 에서도 실패'}</summary><pre>${esc(x.tail)}</pre></details>`).join('\n');
+        .map((x) => `<details><summary>${esc(x.name)} — ${x.status === 'new' ? '새 실패' : 'base 에서도 실패'}${x.note ? ` [${esc(x.note)}]` : ''}</summary>${x.newTests ? `<p>새로 깨진 테스트</p><pre>${esc(x.newTests.join('\n'))}</pre>` : ''}<pre>${esc(x.tail)}</pre></details>`).join('\n');
       const block = `<h2>공통 검사</h2>\n<p class="meta">${esc(summaryLine(checks))}</p>\n${fails}\n<h2>Success Criteria</h2>`;
       fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace('<h2>Success Criteria</h2>', block));
     }
