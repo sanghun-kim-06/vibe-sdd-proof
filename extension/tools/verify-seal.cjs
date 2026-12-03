@@ -9,17 +9,12 @@
 // 위조는 막지 않는다 — 댓글을 손으로 써도 SHA 만 맞으면 통과한다. README «봉인» 참고.
 //
 // 종료: 0 = 모두 유효 · 1 = 무효 있음 · 2 = 도구 오류(gh · 인자 · 네트워크 — 증명이 틀렸다는 뜻이 아님)
-// 허용 경로: 파일 경로 그대로, 또는 `/` 로 끝나면 그 폴더 아래 전부. 기본 specs/INDEX.md
-const { spawnSync } = require('child_process');
+// 허용 경로(lib/seal.cjs — publish-report 와 같은 목록): 파일 경로 그대로, 또는 `/` 로 끝나면 그 폴더 아래 전부. 기본 specs/INDEX.md
 const { loadConfig } = require('../lib/config.cjs');
 const { ghSpawn } = require('../lib/gh.cjs');
+const { DEFAULT_ALLOW, pathAllowed, changedBetween } = require('../lib/seal.cjs');
 
 const MARKER = /<!--\s*vibe-proof:(\S+?)(?:\s+head=([0-9a-fA-F]{7,40}))?\s*-->/g;
-const DEFAULT_ALLOW = ['specs/INDEX.md'];
-
-function pathAllowed(file, allow) {
-  return allow.some((a) => (a.endsWith('/') ? file.startsWith(a) : file === a));
-}
 
 /** 댓글 본문들 → { specs: { head|null } } (같은 기능이 여럿이면 마지막 댓글이 이긴다) */
 function markersFrom(comments) {
@@ -28,11 +23,6 @@ function markersFrom(comments) {
     for (const m of String(c.body || '').matchAll(MARKER)) found.set(m[1], m[2] ? m[2].toLowerCase() : null);
   }
   return found;
-}
-
-function changedBetween(cwd, a, b) {
-  const r = spawnSync('git', ['diff', '--name-only', `${a}..${b}`], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return r.status === 0 ? r.stdout.split('\n').filter(Boolean) : null;
 }
 
 function verify({ headRefOid, comments, specs, allow = DEFAULT_ALLOW, cwd }) {

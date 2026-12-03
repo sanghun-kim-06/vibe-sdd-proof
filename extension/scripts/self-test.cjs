@@ -235,6 +235,14 @@ else process.exit(1);`);
       const out2 = path.join(t2, 'verify-out', 'r1', 'demo');
       fs.mkdirSync(out2, { recursive: true });
       fs.writeFileSync(path.join(out2, 'result.json'), JSON.stringify({ ok: true, sc: [], shots: [], checks: [] }));
+      // 증명한 커밋 — run-proof 가 증명 직전에 seal.json 으로 남긴다 (여기서는 같은 모양으로 직접)
+      const writeSeal = (head, dirty = []) => fs.writeFileSync(path.join(out2, 'seal.json'), JSON.stringify({ head, dirty, runId: 'r1' }));
+      const noSealPub = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
+      expect('깨기: 증명한 커밋(seal.json) 없음 → 댓글 거부 · 증명 다시', noSealPub.status === 1 && /seal\.json/.test(noSealPub.stderr) && !fs.existsSync(commentFile));
+      writeSeal(head2(), ['M src.txt']);
+      const dirtyProof = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
+      expect('깨기: 증명할 때 이미 더러웠다 → 댓글 거부', dirtyProof.status === 1 && /증명할 때 커밋 안 된 변경/.test(dirtyProof.stderr));
+      writeSeal(head2());
       fs.writeFileSync(path.join(t2, 'src.txt'), 'dirty\n');
       const dirtyPub = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
       expect('깨기: 더러운 트리 → 댓글 거부', dirtyPub.status === 1 && /커밋 안 된 변경/.test(dirtyPub.stderr) && !fs.existsSync(commentFile));
@@ -243,6 +251,28 @@ else process.exit(1);`);
       const sealed = head2();
       const body = fs.existsSync(commentFile) ? fs.readFileSync(commentFile, 'utf8') : '';
       expect('깨끗한 트리 → 댓글 표식에 head 전체 SHA', pub.status === 0 && body.includes(`<!-- vibe-proof:${specs} head=${sealed} -->`));
+      const humanHead = body.split('\n').filter((l) => l && !l.startsWith('|') && !l.startsWith('<!--')).slice(0, 2).join('\n');
+      expect('댓글 머리말: 존댓말 · 가운뎃점 없음', /입니다|됐습니다/.test(humanHead) && !humanHead.includes('·'));
+
+      // 봉인 기준 = 증명한 커밋 (댓글을 올리는 시점의 HEAD 가 아니다)
+      fs.writeFileSync(path.join(t2, 'specs', 'INDEX.md'), '# index\n- 000\n');
+      g2(['commit', '-q', '-am', 'index0']);
+      fs.rmSync(commentFile, { force: true });
+      const pubIdx = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
+      const bodyIdx = fs.existsSync(commentFile) ? fs.readFileSync(commentFile, 'utf8') : '';
+      expect('증명 뒤 INDEX.md 만 바뀜 → 댓글 OK · head= 는 증명한 커밋 (지금 HEAD 아님)', pubIdx.status === 0 && bodyIdx.includes(`head=${sealed} `) && !bodyIdx.includes(`head=${head2()}`));
+      fs.writeFileSync(path.join(t2, 'src.txt'), 'changed after proof\n');
+      g2(['commit', '-q', '-am', 'code after proof']);
+      fs.rmSync(commentFile, { force: true });
+      const pubStale = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
+      expect('깨기: 증명 → 코드 수정 · 커밋 → 댓글 → 거부 · 증명 다시 알림', pubStale.status === 1 && /src\.txt/.test(pubStale.stderr) && /증명을 다시 돌려라/.test(pubStale.stderr) && !fs.existsSync(commentFile));
+      const pubAllow = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1', '--allow-paths', 'specs/INDEX.md,src.txt'], fake);
+      expect('허용 경로를 늘리면 댓글 OK (--allow-paths)', pubAllow.status === 0);
+      // 이 아래 시험은 처음 모양(코드 한 번 더 바뀐 뒤)에서 이어 가므로 되돌린다
+      g2(['reset', '-q', '--hard', sealed]);
+      fs.rmSync(commentFile, { force: true });
+      const pub2 = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1'], fake);
+      expect('되돌린 뒤 다시 OK', pub2.status === 0);
 
       const verify = (comments, extra = []) => {
         fs.writeFileSync(prFile, JSON.stringify({ headRefOid: head2(), comments: comments.map((b) => ({ body: b })) }));
@@ -269,6 +299,25 @@ else process.exit(1);`);
       expect('깨기: head 없는 옛 표식 → NO_SEAL', old.status === 1 && code(old) === 'NO_SEAL');
       const newest = verify([`<!-- vibe-proof:${specs} head=${head2()} -->`, body]);
       expect('같은 기능 댓글이 여럿이면 마지막이 이긴다 (낡은 쪽 → STALE_HEAD)', code(newest) === 'STALE_HEAD');
+      // publish-report 거부와 verify-seal 이 같은 규칙인지 — 같은 (증명 커밋, 허용 목록, 바뀐 파일) 에 같은 답
+      const sealLib = require(path.join(PLUGIN, 'lib/seal.cjs'));
+      const vs = require(path.join(PLUGIN, 'tools/verify-seal.cjs'));
+      expect('허용 목록은 한 곳(lib/seal.cjs) — verify-seal 이 같은 함수 · 기본값을 쓴다', vs.pathAllowed === sealLib.pathAllowed && sealLib.DEFAULT_ALLOW.join() === 'specs/INDEX.md');
+      expect('허용 경로 규칙: 파일 그대로 · 폴더(/ 로 끝남) 아래 전부',
+        sealLib.pathAllowed('specs/INDEX.md') && !sealLib.pathAllowed('specs/INDEX.md.bak') && sealLib.pathAllowed('docs/a/b.md', ['docs/']) && !sealLib.pathAllowed('src/a.js', ['docs/']));
+      g2(['reset', '-q', '--hard', sealed]);
+      const parity = (headFile, content, extra) => {
+        fs.writeFileSync(path.join(t2, headFile), content);
+        g2(['add', '-A']); g2(['commit', '-q', '-m', 'p']);
+        const pr0 = n2('tools/publish-report.cjs', ['--specs', specs, '--run', 'r1', ...extra], fake); const pubR = pr0.status === 0;
+        const verR = verify([body], extra).status === 0;
+        return [pubR, verR];
+      };
+      const p1 = parity('specs/INDEX.md', '# index\n- 7\n', []);
+      const p2 = parity('src.txt', 'again\n', []);
+      const p3 = parity('src.txt', 'again2\n', ['--allow-paths', 'src.txt,specs/INDEX.md']);
+      expect('publish-report 와 verify-seal 이 같은 규칙: INDEX 만 → 둘 다 통과 · 코드 → 둘 다 거부 · 허용 늘림 → 둘 다 통과',
+        p1.join() === 'true,true' && p2.join() === 'false,false' && p3.join() === 'true,true');
       fs.rmSync(prFile);
       expect('도구 오류(gh 읽기 실패) → exit 2', n2('tools/verify-seal.cjs', ['--pr', '1'], fake).status === 2);
       for (const f of [fakeGh, commentFile]) fs.rmSync(f, { force: true });
@@ -276,6 +325,42 @@ else process.exit(1);`);
       fs.rmSync(t2, { recursive: true, force: true });
     }
   }
+
+// 새로 생긴 말 (spec 관문) — 용어집과 대조 · 한 줄 더하기
+{
+  const { termsInSpec, checkTerms, addTerm } = require(path.join(PLUGIN, 'tools/terms.cjs'));
+  const glossary = '# 용어집\n\n| 말 | 쉬운 풀이 | 코드 이름 |\n|---|---|---|\n| 허용 분 | 여유 시간 | `grace_min` |\n| 밀린 시간 | 마감에서 몇 분 지났는지 | `minutes_late` |\n\n## 다른 표\n\n| a | b |\n|---|---|\n| x | y |\n';
+  const specText = '- **SC-001**: «밀린 시간» 이 보이고 «지난 분» 은 없다. 상태는 «놓침» 과 «밀린 시간» 둘이다.';
+  const r = checkTerms(specText, glossary);
+  expect('새 말: spec 의 «» 말 중 용어집 첫 칸에 없는 것만', termsInSpec(specText).length === 3 && r.fresh.join() === '지난 분,놓침' && r.known.join() === '밀린 시간');
+  const a1 = addTerm(glossary, { term: '놓침', easy: '다음 칸 마감까지 지나 다시 잴 수 없는 빈 칸', code: 'missed' });
+  expect('확정된 말 → 용어집 첫 표 끝에 한 줄 (다른 표는 그대로)', a1.added && a1.text.includes('| 밀린 시간 | 마감에서 몇 분 지났는지 | `minutes_late` |\n| 놓침 | 다음 칸 마감까지 지나 다시 잴 수 없는 빈 칸 | missed |\n') && a1.text.includes('| x | y |'));
+  expect('더한 말은 다음 대조에서 새 말이 아니다', checkTerms(specText, a1.text).fresh.join() === '지난 분');
+  expect('이미 있는 말은 건드리지 않는다', !addTerm(glossary, { term: '허용 분', easy: '다른 풀이' }).added);
+  expect('표에 | 가 든 풀이도 깨지지 않는다', cellsOk(addTerm(glossary, { term: 'q', easy: 'a|b' }).text));
+  function cellsOk(t) { return t.includes('a\x5c|b'); }
+  const crlf = addTerm(glossary.replace(/\n/g, '\r\n'), { term: 'z', easy: '풀이' }).text;
+  expect('CRLF 용어집은 CRLF 로 유지', !/[^\r]\n/.test(crlf));
+  // CLI: 용어집 없으면 건너뜀 · 있으면 대조 · 더하기
+  const termsTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-terms-'));
+  try {
+    fs.mkdirSync(path.join(termsTmp, 'specs', '001-x'), { recursive: true });
+    fs.writeFileSync(path.join(termsTmp, 'vibe.config.json'), '{}');
+    fs.writeFileSync(path.join(termsTmp, 'specs', '001-x', 'spec.md'), specText);
+    const te = { ...process.env, VIBE_PROJECT_ROOT: termsTmp };
+    const tn = (args) => spawnSync(process.execPath, [path.join(PLUGIN, 'tools/terms.cjs'), ...args], { env: te, encoding: 'utf8' });
+    const none = tn(['check', '--specs', '001-x']);
+    expect('용어집 없음 → 건너뜀 · exit 0', none.status === 0 && /건너뜀/.test(none.stdout));
+    fs.mkdirSync(path.join(termsTmp, 'docs'));
+    fs.writeFileSync(path.join(termsTmp, 'docs', 'glossary.md'), glossary);
+    const chk = tn(['check', '--specs', '001-x']);
+    expect('용어집 있음 → 새 말 목록', chk.status === 0 && /«지난 분», «놓침»/.test(chk.stdout));
+    const add = tn(['add', '--term', '지난 분', '--easy', '고르기 전의 말', '--code', 'x']);
+    expect('add → 용어집 파일에 한 줄', add.status === 0 && fs.readFileSync(path.join(termsTmp, 'docs', 'glossary.md'), 'utf8').includes('| 지난 분 | 고르기 전의 말 | x |'));
+  } finally {
+    fs.rmSync(termsTmp, { recursive: true, force: true });
+  }
+}
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

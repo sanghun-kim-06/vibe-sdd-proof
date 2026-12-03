@@ -184,12 +184,12 @@ function runChecks({ cfg = loadConfig(), useBaseline = cfg.checksBaseline, vars,
 function summaryLine(res) {
   if (!res || !res.configured) return '공통 검사 — 설정 없음 (vibe.config.json checks)';
   const mark = { ok: '✅', new: '❌', existing: '⚠' };
-  const tag = { ok: '', new: ' (새 실패)', existing: ' (base 에서도 실패 — 이번 변경과 무관)' };
+  const tag = { ok: '', new: ' (새 실패)', existing: ' (base 에서도 실패, 이번 변경과 무관)' };
   const more = (r) => [
     r.newTests ? ` — 새로 깨진 테스트 ${r.newTests.length}개` : '',
     r.note ? ` [${r.note}]` : '',
   ].join('');
-  return `공통 검사 ${res.results.map((r) => `${mark[r.status]} ${r.name}${tag[r.status]}${more(r)}`).join(' · ')}`;
+  return `공통 검사: ${res.results.map((r) => `${mark[r.status]} ${r.name}${tag[r.status]}${more(r)}`).join(', ')}`;
 }
 
 if (require.main === module) {

@@ -1,5 +1,6 @@
 {
   "specsDir": "specs",
+  "glossary": "docs/glossary.md",
   "featuresDir": "verify/features",
   "drivesDir": "verify/drives",
   "evidenceDir": "verify-out",

@@ -4,7 +4,7 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
+> 상태: 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
@@ -81,7 +81,12 @@ worktree 끼리 DB 를 나누려면:
 
 ## 봉인 (낡은 증명 막기)
 
-증명 보고서 댓글은 표식에 **증명한 커밋**을 적는다: `<!-- vibe-proof:NNN-slug head=<커밋 SHA> -->`. 커밋 안 된 변경이 있는 채로 증명했으면 `publish-report` 가 댓글을 달지 않는다 (SHA 가 증명한 코드를 가리키지 못하므로).
+증명 보고서 댓글은 표식에 **증명한 커밋**을 적는다: `<!-- vibe-proof:NNN-slug head=<커밋 SHA> -->`.
+
+- **기준 커밋**(0.6.0). `run-proof` 가 증명을 시작하기 전 HEAD 를 `<evidenceDir>/<runId>/<feature>/seal.json` 에 남기고, `publish-report` 는 «댓글을 올리는 시점의 HEAD» 가 아니라 그 SHA 를 `head=` 에 쓴다. 0.5.0 은 올리는 시점 HEAD 를 적어서 «증명 → 코드 수정 · 커밋 → 댓글» 순서면 바뀐 코드가 봉인 안에 들어갔다.
+- `publish-report` 는 증명한 SHA 와 지금 HEAD 사이에 허용 경로(기본 `specs/INDEX.md`) 밖 파일이 바뀌었으면 댓글을 달지 않고 «증명을 다시 돌려라» 를 알린다. `--allow-paths a,b` 로 `verify-seal` 과 같게 늘릴 수 있다.
+- 거부하는 다른 경우: `seal.json` 이 없다(0.5 이하 보고서) · 증명할 때 이미 커밋 안 된 변경이 있었다 · 지금 커밋 안 된 변경이 있다.
+- 허용 경로 목록과 비교 코드는 `extension/lib/seal.cjs` 한 곳이다. `publish-report` 와 `verify-seal` 이 같은 규칙인지 `scripts/self-test.cjs` 가 고정한다.
 
 사용 프로젝트 CI 는 PR 에서 한 줄로 확인한다:
 
@@ -93,7 +98,31 @@ PR 댓글의 표식에서 증명한 SHA 를 꺼내 지금 PR head 와 비교한�
 
 **막는 것 · 못 막는 것.** 막는 것은 «증명 뒤 코드가 더 바뀌었는데 옛 증명 댓글이 남아 통과» 하나뿐이다. **위조는 막지 않는다** — 표식에 SHA 만 맞춰 댓글을 손으로 써도 통과한다. 보고서 내용은 검증하지 않는다(번들 업로드 · judge 재실행 · 파일 해시 없음). 비공개 저장소에서 사람이 적고 서로 믿는 환경이면 충분하다는 판단이다. 위조까지 막아야 하면 CI 가 보고서 원본을 받아 판정을 다시 계산하는 방식이 다음 단계다.
 
-**켜는 순서.** 0.5.0 부터. ① 플러그인 푸시 → ② 사용 프로젝트 main 에서 `/vibe-setup` 으로 확장 갱신 → ③ 그 뒤 CI 에서 봉인 검사를 켠다. ③ 이 ② 보다 먼저면 0.4 이하가 올린 댓글은 head 가 없어 전부 `NO_SEAL` 로 막힌다.
+**켜는 순서.** 0.5.0 부터 (0.6.0 도 같다 — 0.5 이하 보고서는 `seal.json` 이 없어 증명을 한 번 다시 돌려야 댓글이 올라간다). ① 플러그인 푸시 → ② 사용 프로젝트 main 에서 `/vibe-setup` 으로 확장 갱신 → ③ 그 뒤 CI 에서 봉인 검사를 켠다. ③ 이 ② 보다 먼저면 0.4 이하가 올린 댓글은 head 가 없어 전부 `NO_SEAL` 로 막힌다.
+
+## PR 본문 형식 (0.6)
+
+맨 위에 사람이 읽는 두 칸, 그 아래 `<details>` 안에 기계가 읽는 칸이다.
+
+```text
+## What changed          존댓말 3~6줄 · 첫 줄은 한 문장 요약 · 현장에서 바뀌는 것
+## 확인해 주실 것        머지 전에 사람이 볼 것만 (없으면 «없습니다.»)
+<details><summary>증명 · 기술 정보</summary>
+  ## 증명               JUDGE PASS 줄 (CI 증명 관문이 읽는다 — 제목 · 줄 모양 고정)
+  ## SC                 원문 + «쉽게: …» 긍정문
+</details>
+```
+
+- 프로젝트에 `.github/pull_request_template.md` 가 있으면 그것을 따르고, 없을 때 쓰는 기본 형식은 `templates/pull_request_template.md`.
+- 문체 규칙(`vibe-feature` «사람에게 보이는 글 문체»): 가운뎃점 대신 조사 · 괄호 한 겹 · 사람용 칸에 내부 용어 금지 · 용어집 말은 처음에 «쉬운 말(원래 용어)» · 존댓말. 증명 보고서 댓글의 머리말도 같은 문체다.
+
+## 새로 생긴 말 확인 (spec 관문)
+
+judge 가 specify+clarify 를 마치면 `tools/terms.cjs check` 로 spec 의 «» 말 중 용어집에 없는 것을 찾고, 그중 spec 에서 처음 정의된 상태 · 동작 이름을 `말 | 쉬운 풀이 제안` 으로 spec 관문에 함께 보인다. 사용자가 고르거나 바꾼 말로 spec 을 고치고, 확정된 말은 `terms.cjs add` 로 용어집에 «쉬운 풀이» 와 함께 한 줄 더한다.
+
+- 용어집 경로는 `vibe.config.json` 의 `glossary` (기본 `docs/glossary.md`). 파일이 없으면 건너뛴다.
+- 용어집 칸은 «말 | 쉬운 풀이 | 코드 이름». «현장 말» 칸은 두지 않는다.
+- `check` 는 후보만 찾는다. 화면에 찍히는 문구와 새 용어를 가리는 것은 judge 몫이다.
 
 ## 입구와 속
 
@@ -227,6 +256,8 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/tools/check-paths.cjs` | 기능 문서 · drive · 레시피의 절대경로 찾기 |
 | `extension/tools/ship-check.cjs` | 출시 전: 기능 브랜치가 확장 파일을 바꿨는지 · base 와 충돌 나는지 |
 | `extension/tools/publish-report.cjs` | 증명 보고서를 PR 댓글로 (캡처는 `vibe-proof` 브랜치) |
+| `extension/tools/terms.cjs` | spec 의 새 말을 용어집과 대조 · 확정된 말을 용어집에 더하기 |
+| `extension/lib/seal.cjs` | 봉인 허용 경로 · 비교 (publish-report 와 verify-seal 이 함께 씀) |
 | `extension/scripts/detect.cjs` | 프로젝트를 읽어 설정 값 추정 (setup «모르겠어요») |
 | `install/check.ps1` · `install/check.sh` | 준비물 확인 (· Windows `-Install`) |
 | `templates/starter/` | 빈 저장소용 앱 뼈대 |
@@ -236,7 +267,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
 | `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |
 | `extension/lib/config.cjs` | `vibe.config.json` 로더 |
-| `templates/` | `vibe.config.json` 기본값 · 라우팅 규칙 |
+| `templates/` | `vibe.config.json` 기본값 · 라우팅 규칙 · `pull_request_template.md`(PR 기본 형식) |
 
 `/vibe-setup` 이 확장을 프로젝트의 `.specify/extensions/vibe/` 로 설치한다. 이후 도구는 거기서 부른다. 사용자 레포에는 그 확장 · `vibe.config.json` · 기능별 drive · 레시피가 남는다.
 

@@ -56,6 +56,18 @@ if (!found.length) {
 
 const runId = arg('run-id') || process.env.RUN_ID || new Date().toISOString().replace(/[:.]/g, '-');
 
+// 증명한 커밋 — publish-report 가 댓글 표식(head=)에 이 SHA 를 쓴다. 준비 · 검사 · drive 가 돌기 전 HEAD 를 잡는다.
+// 커밋 안 된 변경이 있으면 SHA 가 증명한 코드를 가리키지 못하므로 dirty 로 남긴다 (댓글은 거부된다).
+const gitOut = (a) => spawnSync('git', a, { cwd: cfg.root, encoding: 'utf8' });
+const provedHead = gitOut(['rev-parse', 'HEAD']);
+const provedDirty = gitOut(['status', '--porcelain', '-uno']);
+const seal = {
+  head: provedHead.status === 0 ? provedHead.stdout.trim() : null,
+  dirty: provedDirty.status === 0 ? provedDirty.stdout.trim().split(/\r?\n/).filter(Boolean).slice(0, 20) : [],
+  runId,
+  at: new Date().toISOString(),
+};
+
 // 준비: 서버를 새 코드로 → 설정된 준비 명령(테스트 리포트 등)을 순서대로
 if (cfg.proof.restartServer && state && !arg('base') && !process.env.BASE) {
   const r = spawnSync(process.execPath, [path.join(PLUGIN_ROOT, 'scripts/bootstrap.cjs'), 'restart', '--number', String(parseInt(state.number, 10)),
@@ -120,6 +132,7 @@ for (const f of found) {
     allOk = false;
     continue;
   }
+  fs.writeFileSync(path.join(outDir, 'seal.json'), JSON.stringify(seal, null, 2));
   // 공통 검사 결과를 보고서 옆에 · 보고서 맨 위에
   if (checks) {
     fs.writeFileSync(path.join(outDir, 'checks.json'), JSON.stringify(checks, null, 2));
