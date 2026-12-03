@@ -9,6 +9,8 @@ const PLUGIN_ROOT = path.resolve(__dirname, '..');
 const DEFAULTS = {
   specsDir: 'specs',
   researchDir: 'docs/research',
+  // 용어집 — spec 관문이 «새로 생긴 말» 을 대조하고, 확정된 말을 한 줄 더한다. 파일이 없으면 건너뛴다.
+  glossary: 'docs/glossary.md',
   featuresDir: 'verify/features',
   drivesDir: 'verify/drives',
   evidenceDir: 'verify-out',
