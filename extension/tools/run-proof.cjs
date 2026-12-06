@@ -154,8 +154,11 @@ for (const f of found) {
 
   const j = judge({ specs, resultPath, cfg });
   console.log(`SC ${j.specSc.length}건 · N/A ${j.naCount}건`);
-  const failures = [...prepFailures, ...(j.ok ? [] : j.failures)];
-  if (j.ok && !prepFailures.length) {
+  const checkFailures = checks && !checks.ok
+    ? checks.results.filter((x) => x.status === 'new').map((x) => `공통 검사 새 실패: ${x.name} (exit ${x.exit})`)
+    : [];
+  const failures = [...prepFailures, ...checkFailures, ...(j.ok ? [] : j.failures)];
+  if (j.ok && !prepFailures.length && !checkFailures.length) {
     console.log('JUDGE PASS');
   } else {
     allOk = false;
