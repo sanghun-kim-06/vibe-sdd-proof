@@ -5,17 +5,17 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 
 # vibe-doctor
 
-`X` = `.specify/extensions/vibe` (프로젝트에 설치된 vibe 확장), `P` = 플러그인 루트. 읽기만 한다. 고치지 않는다.
+`X` = `.specify/extensions/vibe` (프로젝트에 설치된 vibe 확장), `P` = 배포본 루트. Codex에서는 이 스킬 파일의 실제 경로에서 `skills/vibe-doctor/SKILL.md` 를 뺀 경로다. 읽기만 한다. 고치지 않는다.
 
 | 항목 | 확인 |
 |---|---|
-| 준비물 | `P/install/check.ps1` (Windows) · `P/install/check.sh` — 표를 그대로 보여 줌 |
+| 준비물 | Codex는 `vibe-setup`의 Codex 준비물 확인 절차를 따른다. Claude Code와 Cursor는 `P/install/check.ps1` (Windows) 또는 `P/install/check.sh`로 확인한다. |
 | git | `git --version` · 저장소 안인지 |
-| gh | `gh auth status` |
+| GitHub PR | `gh auth status`를 확인한다. 로컬 설치와는 별도 항목이다. |
 | node ≥ 18 | `node --version` |
-| uv | `uv --version` |
-| Spec Kit | `.specify/` 있음 · `/speckit-*` 스킬 있음 |
-| vibe 확장 | `X/extension.yml` 있음 · `.specify/extensions.yml` hooks 에 `speckit.vibe.*` 5개 · `.claude/skills/speckit-vibe-*` 4개. 파일은 있는데 이 대화의 스킬 목록에 없으면 «새 대화에서 시작» 안내 |
+| 공용 Spec Kit CLI | `specify --version`. `uv`는 CLI를 설치할 때 필요한 도구다. |
+| Spec Kit | `.specify/` 와 호스트의 `speckit-*` 스킬 확인. Codex는 `.agents/skills/speckit-specify/SKILL.md` 및 `codex --version` 확인 |
+| vibe 확장 | `X/extension.yml` 있음 · `.specify/extensions.yml` hooks 에 `speckit.vibe.*` 5개 · 호스트의 `speckit-vibe-*` 스킬 4개(Codex는 `.agents/skills/`). 파일은 있는데 이 대화의 스킬 목록에 없으면 «새 대화에서 시작» 안내 |
 | 브라우저 | 화면 증명을 쓰면 `loadChromium().launch()` 로 한 번 띄워 봄 (내장 → chrome → msedge) |
 | 교정 표 | `CLAUDE.md` 또는 `AGENTS.md` 에 `## 규칙 ↔ 막는 곳` |
 | pstack | 있으면 correct 를 pstack 으로 (없어도 ok) |
@@ -28,4 +28,4 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 | PR 보고서 | 출시한 PR 에 «증명 보고서» 댓글이 있는지 · `vibe-proof` 브랜치에 캡처가 있는지 |
 | 판정기 | `node X/scripts/self-test.cjs` |
 
-출력: 항목 / ok·fail / 고치는 법 (명령 한 줄 또는 `/vibe-setup`).
+출력: 항목 / ok·fail / 고치는 법 (명령 한 줄 또는 Codex의 `$vibe-sdd-proof:vibe-setup` / 플러그인 호스트의 `/vibe-setup`).

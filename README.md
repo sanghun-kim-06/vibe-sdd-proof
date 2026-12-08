@@ -10,6 +10,40 @@ spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 �
 
 ## 설치
 
+### Codex
+
+**프로젝트에서 `$project-setup`을 실행하면 공용 도구도 확인합니다.** 이미 `specify`가 작동하면 바로 프로젝트 설정으로 넘어갑니다. 설치가 필요한 경우에만 스킬이 아래 스크립트를 실행해 uv와 공용 Spec Kit CLI를 준비한 뒤, 같은 대화에서 설정을 이어갑니다. 별도 터미널에서 미리 준비할 때도 같은 스크립트를 사용합니다.
+
+macOS · Linux
+
+```bash
+bash install/specify.sh
+```
+
+Windows PowerShell
+
+```powershell
+& .\install\specify.ps1
+```
+
+**프로젝트마다 한 번.** 대상 프로젝트를 Codex에서 열고 개인 스킬 `$project-setup`을 실행합니다. 이 스킬은 공용 `specify`를 재사용해 프로젝트의 Spec Kit 설정을 만들고 vibe 확장을 등록합니다. 개인 스킬 파일은 `install/project-setup/SKILL.md`에 있습니다. 개인 스킬 등록 전에는 배포본 루트에서 아래 명령으로 연결한 다음, 대상 프로젝트의 Codex에서 `$vibe-sdd-proof:vibe-setup`을 선택해도 됩니다.
+
+```bash
+node install/codex.cjs "/path/to/project"
+```
+
+Node.js 18 이상은 vibe 도구 실행에 필요합니다. 로컬 초기화는 GitHub 연결 없이 진행할 수 있으며, GitHub CLI와 로그인은 PR을 만들 때 확인합니다. 기존 Spec Kit 프로젝트에는 `specify integration install codex`로 통합을 추가합니다. 다른 호스트가 기본 통합이면 `specify integration use codex`로 Codex를 선택한 뒤 확장 스킬을 등록합니다.
+
+- `$vibe-sdd-proof:vibe-feature`는 기능을 명세하고 성공 기준별 증명 보고서를 만듭니다.
+- `$vibe-sdd-proof:vibe-doctor`는 Spec Kit와 증명 도구의 설치 상태를 점검합니다.
+- `$vibe-sdd-proof:vibe-research`는 `docs/research/`에 조사 결과를 정리합니다.
+
+설치 스크립트는 대상 프로젝트의 `.agents/skills/vibe-*`에 배포본의 스킬을 가리키는 로컬 링크를 만듭니다. Codex CLI 0.174.0의 스킬 목록에 표시되는 이름은 `vibe-sdd-proof:vibe-setup`처럼 `vibe-sdd-proof:`가 붙은 형태입니다. 설정 과정에서 로컬 링크 네 개를 `.gitignore`에 추가합니다. 팀원마다 스크립트를 실행합니다. Spec Kit가 설치한 `speckit-*`와 `.specify/extensions/vibe/`는 프로젝트의 기본 브랜치에서 관리합니다. `$vibe-sdd-proof:vibe-setup`에서 설치한 스킬이 목록에 안 보이면 Codex 대화를 새로 엽니다.
+
+Codex는 기본적으로 판단, 구현, 실행 역할에 현재 세션 모델을 사용합니다. 역할별 모델을 지정하려면 `models.host`를 `codex`로 설정하고, 세션에서 사용할 수 있는 모델 ID를 확인해 `models.available`과 해당 역할에 넣습니다.
+
+### Claude Code
+
 0. 준비물 확인 (설치는 안 하고 표만 — 빠진 것과 설치 명령을 알려 준다):
 
 ```powershell

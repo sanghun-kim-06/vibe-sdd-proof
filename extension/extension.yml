@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: vibe
   name: "Vibe Proof — SC별 증명과 보고서"
-  version: "0.6.0"
+  version: "0.6.2"
   description: "spec 의 Success Criteria 마다 화면 캡처 또는 테스트로 증명하고, 빠지거나 가짜면 막는다. 끝에 SC 표 + 캡처 보고서 한 장."
   author: sanghun-kim-06
   repository: https://github.com/sanghun-kim-06/vibe-sdd-proof

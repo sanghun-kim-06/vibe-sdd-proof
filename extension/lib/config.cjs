@@ -52,6 +52,7 @@ const DEFAULTS = {
   //   host cursor      : 프리셋 없음. /vibe-setup 이 이 세션에서 쓸 수 있는 모델 slug 를 감지해
   //                      available 에 적고, judgment/build/run 에 그중 하나를 적는다.
   //                      (GPT · Gemini · Composer 등 Cursor 가 주는 모델 모두). 값 inherit · auto 도 허용.
+  //   host codex       : inherit 기본. 명시한 slug 는 available 에서 확인한다.
   models: {
     host: 'claude-code',
     budget: 'medium',
@@ -85,7 +86,7 @@ const BUDGETS = {
   small: { judgment: 'sonnet', build: 'haiku', run: 'haiku' },
 };
 const ROLES = ['judgment', 'build', 'run'];
-const HOSTS = ['claude-code', 'cursor'];
+const HOSTS = ['claude-code', 'cursor', 'codex'];
 const CLAUDE_VALUES = new Set(['opus', 'sonnet', 'haiku', 'fable', 'inherit']);
 const ALIASES = new Set(['inherit', 'auto']);
 
@@ -107,14 +108,16 @@ function resolveModels(cfg) {
     return out;
   }
 
-  // cursor: 감지된 slug 만. 정하지 않은 역할은 inherit.
+  // Cursor와 Codex에서 정하지 않은 역할은 현재 세션 모델을 상속한다.
   const available = Array.isArray(m.available) ? m.available : [];
   const out = { host, budget };
   for (const role of ROLES) {
     const v = m[role] === undefined ? 'inherit' : m[role];
     if (typeof v !== 'string' || !v.trim()) throw new Error(`models.${role} 이 비었다`);
-    if (!ALIASES.has(v) && available.length && !available.includes(v)) {
-      throw new Error(`models.${role}=${v} 가 감지된 모델(models.available)에 없다 — /vibe-setup 다시`);
+    const isAlias = host === 'codex' ? v === 'inherit' : ALIASES.has(v);
+    if (!isAlias && (host === 'codex' || available.length) && !available.includes(v)) {
+      const setup = host === 'codex' ? '$vibe-sdd-proof:vibe-setup' : '/vibe-setup';
+      throw new Error(`models.${role}=${v} 가 확인된 모델(models.available)에 없다 — ${setup} 다시`);
     }
     out[role] = v;
   }

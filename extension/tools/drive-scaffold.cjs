@@ -86,33 +86,40 @@ const checkBlocks = scList.map((sc) => {
   ev.check({ sc: '${sc.id}', via: '${via}', name: ${JSON.stringify(sc.body)}, ok: false, todo: true, evidence: 'TODO' });`;
 }).join('\n\n');
 
-const js = `#!/usr/bin/env node
-// ${title} — spec ${specs} 의 SC 증명 drive. TODO 를 채우기 전엔 judge 실패.
-const path = require('path');
-// 프로젝트에 설치된 vibe 확장 (상대경로 — 내 PC 경로를 파일에 남기지 않는다). run-proof 는 VIBE_PLUGIN_ROOT 를 넣어 준다.
-const PLUGIN = process.env.VIBE_PLUGIN_ROOT || path.resolve(__dirname, ${JSON.stringify(path.relative(path.dirname(drivePath), cfg.abs('.specify/extensions/vibe')).replace(/\\/g, '/'))});
-const { parseSpecSc } = require(path.join(PLUGIN, 'tools/parse-spec-sc.cjs'));
-const { loadChromium, launchOpts, contextOpts, resolveOut, createEvidence } = require(path.join(PLUGIN, 'tools/evidence-report.cjs'));
-
-const SPECS = process.env.SPECS_DIR || ${JSON.stringify(specs)};
-const BASE = (process.env.BASE || 'http://127.0.0.1:3000').replace(/\\/$/, '');
-
-(async () => {
-  const specScList = parseSpecSc(SPECS);
-  const ev = createEvidence(resolveOut({ featureId: ${JSON.stringify(id)} }));
+const needsBrowser = scList.some((sc) => !sc.na && guessVia(sc) === 'screen');
+const evidenceHelpers = needsBrowser
+  ? 'loadChromium, launchOpts, contextOpts, resolveOut, createEvidence'
+  : 'resolveOut, createEvidence';
+const openBrowser = needsBrowser ? `
   const browser = await loadChromium().launch(launchOpts());
   const page = await (await browser.newContext(contextOpts())).newPage();
 
   await page.goto(BASE + '/');
   await page.waitForLoadState('networkidle').catch(() => undefined);
   await ev.shot(page, '01-home', '시작 화면');
+` : '';
+const closeBrowser = needsBrowser ? '\n  await browser.close();' : '';
+
+const js = `#!/usr/bin/env node
+// ${title} — spec ${specs} 의 SC 증명 drive. TODO 를 채우기 전엔 judge 실패.
+const path = require('path');
+// 프로젝트에 설치된 vibe 확장 (상대경로 — 내 PC 경로를 파일에 남기지 않는다). run-proof 는 VIBE_PLUGIN_ROOT 를 넣어 준다.
+const PLUGIN = process.env.VIBE_PLUGIN_ROOT || path.resolve(__dirname, ${JSON.stringify(path.relative(path.dirname(drivePath), cfg.abs('.specify/extensions/vibe')).replace(/\\/g, '/'))});
+const { parseSpecSc } = require(path.join(PLUGIN, 'tools/parse-spec-sc.cjs'));
+const { ${evidenceHelpers} } = require(path.join(PLUGIN, 'tools/evidence-report.cjs'));
+
+const SPECS = process.env.SPECS_DIR || ${JSON.stringify(specs)};
+const BASE = (process.env.BASE || 'http://127.0.0.1:3000').replace(/\\/$/, '');
+
+(async () => {
+  const specScList = parseSpecSc(SPECS);
+  const ev = createEvidence(resolveOut({ featureId: ${JSON.stringify(id)} }));${openBrowser}
 
 ${checkBlocks}
 
   const ok = ev.checks.every((c) => c.ok);
   ev.writeGallery({ title: ${JSON.stringify(title)}, ok, specScList, summaryLines: ['BASE ' + BASE, 'SPECS ' + SPECS] });
-  ev.writeResult({ featureId: ${JSON.stringify(id)}, runId: process.env.RUN_ID, base: BASE, specs: SPECS, ok, specScList, at: new Date().toISOString() });
-  await browser.close();
+  ev.writeResult({ featureId: ${JSON.stringify(id)}, runId: process.env.RUN_ID, base: BASE, specs: SPECS, ok, specScList, at: new Date().toISOString() });${closeBrowser}
   process.exit(ok ? 0 : 1);
 })().catch((e) => {
   console.error(e);

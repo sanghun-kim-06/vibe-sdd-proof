@@ -8,10 +8,10 @@ description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — �
 사용자는 명령어를 모른다. 너는 Spec Kit 단계를 알아서 고르고, 사람이 판단할 곳에서만 **쉬운 말로** 묻는다.
 Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 
-- `X` = `.specify/extensions/vibe` — 프로젝트에 설치된 vibe 확장(증명 도구). 없으면 `/vibe-setup` 안내하고 멈춤.
+- `X` = `.specify/extensions/vibe` — 프로젝트에 설치된 vibe 확장(증명 도구). 없으면 아래 설정 안내를 따른다.
 - `R` = `docs/research` — `vibe-research` 가 남긴 조사 문서 목차(`R/INDEX.md`)와 문서. 0-0 에서만 읽는다.
-- `P` = 이 플러그인 루트 (`${CLAUDE_PLUGIN_ROOT}`) — 예시 · 질문 같은 온보딩 문서를 읽을 때만 쓴다 (에이전트 · 문서에 넘기지 않는다).
-- `vibe.config.json` 이 없어도 `/vibe-setup` 안내하고 멈춤.
+- `P` = 이 배포본의 루트. Codex에서는 이 스킬의 실제 경로에서 `skills/vibe-feature/SKILL.md` 를 뺀 경로, 플러그인 호스트에서는 해당 플러그인 루트 — 예시 · 질문 같은 온보딩 문서를 읽을 때만 쓴다 (에이전트 · 문서에 넘기지 않는다).
+- `vibe.config.json` 이 없어도 설정을 안내하고 멈춘다. Codex는 `$vibe-sdd-proof:vibe-setup`, 플러그인 호스트는 `/vibe-setup`을 사용한다.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
 
@@ -28,7 +28,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
   6. implement 전 체크리스트 미완이면 진행할지
   7. 프로젝트 규칙상 사람 판단 · 같은 실패 2회
   8. **교정 순간** — 아래 «교정을 규칙으로»
-- 질문은 AskUserQuestion, 선택지 + 추천. 전문 용어 대신 사용자가 화면에서 보게 될 말로.
+- 질문은 현재 호스트의 질문 도구로 선택지와 추천을 보낸다. 도구가 없으면 채팅으로 묻고 답을 기다린다. 전문 용어 대신 사용자가 화면에서 보게 될 말로.
 - 헌법(프로젝트 원칙)이 비어 있으면 기능 하나에 **한 번만** 묻는다 (아래 «헌법»). 거절 · 침묵이면 이번 기능은 그대로 진행하고 다시 묻지 않는다.
 - 관문은 명시적 승인으로만 통과. 침묵 · 다른 이야기 · 에이전트 요약은 승인이 아니다.
 - **맥락이 이어지는 단계는 한 judge 호출로 묶는다** (아래 «단계 묶음»). 관문 · 생성/검증 경계는 넘지 않는다.
@@ -40,10 +40,10 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 
 1. **`specs/INDEX.md` 를 먼저 읽는다** (있으면). `NNN-slug: 한 줄 요약` 한 줄/기능이라 20개여도 20줄 — 컨텍스트를 거의 먹지 않는다.
    - **`docs/research/INDEX.md` 도 같이 읽는다** (있으면). `YYYY-MM-DD-slug.md: 한 줄` 한 줄/리서치라 역시 거의 먹지 않는다. 인덱스 한 줄이 이번 요청과 닿을 때만 그 문서 하나를 열어 읽는다 (전부 읽지 않는다).
-2. 인덱스가 없거나, 인덱스만으로 «설치 전부터 있던 코드» · 이번 요청과 겹치는 곳을 지울 수 없으면 **일회용 `Explore` 서브에이전트 1회** (읽기 전용, 프로젝트 루트). 빈 프로젝트(`specs/` 도 소스도 없음)면 띄우지 않고 결과를 `새 기능` 으로 두고 바로 0 준비로.
+2. 인덱스가 없거나, 인덱스만으로 «설치 전부터 있던 코드» · 이번 요청과 겹치는 곳을 지울 수 없으면 **일회용 `Explore` 서브에이전트 1회** (읽기 전용, 프로젝트 루트). Codex에서는 읽기 전용 탐색 역할을 쓰고, 위임이 불가능하면 같은 범위를 직접 읽는다. 빈 프로젝트(`specs/` 도 소스도 없음)면 띄우지 않고 결과를 `새 기능` 으로 두고 바로 0 준비로.
    - 시킬 것: `specs/` 와 소스에서 이번 요청과 같은 일을 하는 기능 · 이번 요청이 붙을 자리를 찾아라.
    - 돌려받을 것: **`중복 여부 · 관련 파일 경로 · 2줄 요약` 만**. 코드 원문 · 검색 로그는 받지 않는다 (본진 컨텍스트에 남기지 않는다). 코드가 필요하면 받은 경로로 직접 읽는다.
-3. 겹치는 기능 · 접점이 있으면 **아무것도 만들기 전에** 묻는다 (AskUserQuestion):
+3. 겹치는 기능 · 접점이 있으면 **아무것도 만들기 전에** 묻는다.
    - 요청이 아래 «작은 수정» 조건에 맞으면 첫 선택지: «`NNN-slug` 를 작은 수정으로 바로 (추천) — 확인 한 번 뒤 고치고 증명 · PR» → «작은 수정» 절로.
    - «이미 있는 `NNN-slug` 를 고칠까» → 그 기능의 worktree · 브랜치에서 spec 을 고치는 흐름 (전체 단계). 새 번호 · 새 worktree 를 만들지 않는다.
    - «새 기능으로 만들까» → 아래 0 준비로.
@@ -152,7 +152,9 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | run | `vibe-runner` | bootstrap · 증명 다시 돌리기 · PR |
 
 - Claude Code: Agent 도구, `subagent_type` = 에이전트, `model` = 역할 값. Cursor: Task 도구, `model` = slug. `inherit` 이면 `model` 생략. 모델 호출 실패 시 한 번만 `inherit` 으로 다시, 최종 출력에 적음.
-- 넘길 것: worktree 절대경로 · NNN · 맡은 묶음 이름 · 0-0 확인 결과(`새 기능` | `기존 NNN 확장`) · 닿는 리서치 문서 경로(있으면) · 읽을 파일 · (specify) 사용자 원문 그대로 · `.claude/skills/speckit-<단계>/SKILL.md` 를 읽고 **그 안의 hook 절차까지** 그대로 따르라는 말.
+- Codex: 사용할 수 있는 위임 도구로 역할 하나씩 실행한다. 각 호출에 `P/agents/vibe-judge.md`, `vibe-builder.md`, `vibe-runner.md` 중 해당 역할의 본문을 실어 보낸다. 모델을 상속할 때는 모델 인자를 생략한다. 호스트가 위임이나 모델 지정을 지원하지 않으면, 가능한 경우 모델을 상속하고 위임할 수 없는 단계는 직접 수행한다. 구현과 검증은 별도 단계로 진행하고 검증에서 증명 파일과 판정 도구의 결과를 다시 읽는다.
+- Codex는 작업 대상 worktree에서 `.agents/skills/speckit-<단계>/SKILL.md` 를 읽는다. hook의 `speckit.vibe.<이름>` 은 `.agents/skills/speckit-vibe-<이름>/SKILL.md` 다. 현재 세션에서 스킬 호출이 안 되면 그 파일을 읽고 실행한다. 강제 hook은 파일이나 실행 결과까지 확인한 뒤 진행한다.
+- 넘길 것: worktree 절대경로 · NNN · 맡은 묶음 이름 · 0-0 확인 결과(`새 기능` | `기존 NNN 확장`) · 닿는 리서치 문서 경로(있으면) · 읽을 파일 · (specify) 사용자 원문 그대로 · 해당 호스트의 Spec Kit 스킬을 읽고 **그 안의 hook 절차까지** 그대로 따르라는 말.
 - 에이전트는 사용자에게 묻지 못한다. `questions` 가 오면 네가 묻고, 답을 붙여 같은 역할에 다시.
 - 판정은 hook 이 낸 `JUDGE PASS/FAIL` 로만. 에이전트 요약을 믿지 않는다.
 
@@ -163,7 +165,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 0-0 사전 확인 | 너 (+ Explore 1회) | 새 번호를 잡기 전에 `specs/INDEX.md` + `docs/research/INDEX.md` → 모자라면 일회용 `Explore` 1회. 겹치면 만들기 전에 «기존 기능을 고칠까 / 새로 만들까», 닿는 리서치 문서는 경로로 judge 에 넘긴다 (위 «0-0 사전 확인») |
 | 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서. 원격 base 에 아직 없는 리서치(커밋 · 푸시 안 함)는 bootstrap 이 새 worktree 로 옮긴다 — 출력에 «리서치 n건 … 옮김» 이 있으면 사용자에게 한 줄: «방금 리서치는 이 기능 PR 에 같이 들어가요». judge 에 넘기는 리서치 경로는 **worktree 안** 경로로 |
 | 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. 정하자면 `vibe-setup` «2-3. 헌법» 의 예시 · 질문 그대로 채운다 (아래 «헌법») |
-| 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음). hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
+| 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (브랜치는 이미 있음). Codex에서 신규 기능에는 `SPECIFY_FEATURE_DIRECTORY=<specsDir>/NNN-<slug>` 를 명시해 `.specify/feature.json` 에 같은 경로가 기록되는지 확인한다. 기존 기능은 기존 spec 폴더를 지정한다. Git 확장의 브랜치 생성 hook이 설치된 프로젝트는 기존 worktree의 현재 브랜치를 `GIT_BRANCH_NAME` 으로 넘기고 hook의 브랜치 스크립트에 `--allow-existing-branch`(PowerShell은 `-AllowExistingBranch`)를 추가한다. hook이 반환한 브랜치가 현재 브랜치와 같은지 확인한다. 기존 Claude 흐름에서 지원하는 번호 옵션은 `--number NNN --short-name <slug>` 다. hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
 | 2-G | 너 | spec 관문 — judge 가 준 «새로 생긴 말» 도 함께 (아래 «새로 생긴 말 확인») |
 | 3 plan | judgment | Spec Kit plan + «SC 증명 수단» 표. 화면 증명은 vibe drive(`ev.shot`)로만, 자체 drive · 고정 캡처 경로 금지 |
 | 3-G | 너 | plan 관문 (`gates.plan`) — 끄면 3-T · 4 analyze 와 한 호출 |
@@ -200,9 +202,11 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 
 runner 에게 이 순서 그대로. 앞이 실패하면 멈추고 너에게 돌아온다.
 
+사용자가 PR을 요청했을 때 `gh auth status`와 `git remote get-url origin`을 확인한다. 준비되지 않았으면 PR에 필요한 설정을 안내하고 원격 게시 단계에서 기다린다.
+
 1. `specs/INDEX.md` 갱신 — 6 보고에서 judge 가 준 한 줄로 `NNN-<slug>: <한 줄 요약>`. 같은 NNN 줄이 있으면 고치고, 없으면 번호 순 자리에 넣는다. 파일이 없으면 `# 기능 목차` 한 줄 + 빈 줄 뒤에 쓴다.
 2. `node X/tools/ship-check.cjs` — `SHIP FAIL` 이면 push · PR 하지 않는다.
-   - «vibe 확장 파일을 바꿨다» → 확장은 main 에서만. 이 브랜치의 확장 파일을 main 쪽으로 되돌린다 (`git checkout <base> -- .specify/extensions .specify/extensions.yml .claude/skills/speckit-vibe-*`).
+   - «vibe 확장 파일을 바꿨다» → 확장은 main 에서만. 이 브랜치의 확장 파일을 main 쪽으로 되돌린다 (출시 검사에 나온 경로를 확인하고 base 버전으로 맞춘다. Codex 확장 스킬 경로는 `.agents/skills/speckit-vibe-*` 다).
    - «합치면 충돌» → builder 에 `git merge <base>` 와 충돌 풀기를 맡긴다. vibe 확장 파일은 base 쪽으로. 풀고 나면 증명(`/speckit.vibe.proof`)을 다시 돌린다.
    - «검사를 약하게 만들 수 있는 변경» (린트 · 타입 · 테스트 · CI 설정 변경, eslint-disable · @ts-ignore · noqa · .skip · .only 추가) → 검사 규칙은 **개발자가 관리하는 영역**이다. 사용자에게 무엇이 바뀌었는지 그대로 보여 주고 묻는다:
      - «되돌리고 다른 방법으로 (추천)» → builder 에 «검사를 끄지 말고 코드를 고쳐라» 로 다시 맡긴다.
@@ -257,7 +261,7 @@ runner 에게 이 순서 그대로. 앞이 실패하면 멈추고 너에게 돌�
    ③ 테스트 — 동작이 깨지면 실패
    ④ 규칙 문장 — 판단이 필요한 것만. 아무것도 실패시키지 못한다
 3. ①~③ 이면 그 검사가 **방금의 실수에서 실제로 실패하는지** 증명한다 (되돌린 상태로 한 번 돌려 실패 확인 → 원복).
-4. 프로젝트 `CLAUDE.md` (없으면 `AGENTS.md`) 의 `## 규칙 ↔ 막는 곳` 표에 한 줄: `| <규칙> | <막는 파일·검사> |`. 표가 없으면 만든다. 같은 규칙이 이미 있는데 막는 곳이 «판단» 이면 반복이다 — 한 단계 위로 올린다.
+4. Codex에서는 프로젝트 `AGENTS.md`, 다른 호스트에서는 `CLAUDE.md` (없으면 `AGENTS.md`)의 `## 규칙 ↔ 막는 곳` 표에 한 줄: `| <규칙> | <막는 파일·검사> |`. 표가 없으면 만든다. 같은 규칙이 이미 있는데 막는 곳이 «판단» 이면 반복이다 — 한 단계 위로 올린다.
    - 막는 곳이 lint 규칙 · 테스트 · 검사 스크립트면 **프로젝트가 이미 쓰는 자리**에 넣는다 (공통 검사 `checks` 가 가리키는 명령이 그걸 돌리게 — 예: 기존 eslint 설정에 규칙, 기존 테스트 폴더에 테스트, `verify` 스크립트에 한 줄). vibe 설정에 따로 목록을 만들지 않는다. 다음 기능부터 공통 검사가 자동으로 그 규칙을 돌린다.
    - 이건 검사 설정 변경이라 출시 때 «규칙 추가 (교정) — 개발자 리뷰 필요» 로 PR 에 표시된다 (위 «출시» 2).
 5. 하네스(이 플러그인 · vibe 확장) 자체의 실수면 프로젝트를 고치지 말고 사용자에게 알린다: `하네스 규칙으로 올릴 것: …` (하네스 저장소에 이슈/PR 로).
@@ -271,7 +275,7 @@ PR 본문, 증명 보고서 댓글의 머리말, 관문 · 완료 보고처럼 *
 - 사람용 칸(`## What changed`, `## 확인해 주실 것`)에는 내부 용어(SC, JUDGE, drive, 관문, N/A 같은 증명 절차 말과 코드 이름)를 쓰지 않는다. 용어집의 쉬운 풀이로 푼다.
 - 용어집 말을 처음 쓸 때는 «쉬운 말(원래 용어)» 꼴로 한 번 풀어 쓴다.
 - 존댓말(«~합니다»). 과정 기록 대신 «무엇이 바뀌었나» 를 적는다.
-- 프로젝트 `CLAUDE.md` 에 «PR · 사람에게 보이는 글 문체» 절이 있으면 그쪽이 우선한다.
+- 현재 호스트의 프로젝트 지침(Codex는 `AGENTS.md`, Claude Code는 `CLAUDE.md`)에 «PR · 사람에게 보이는 글 문체» 절이 있으면 그쪽이 우선한다.
 
 ## 최종 출력
 

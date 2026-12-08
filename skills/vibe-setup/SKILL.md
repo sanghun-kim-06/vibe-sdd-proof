@@ -5,49 +5,69 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 # vibe-setup
 
-`P` = 이 플러그인 루트 (`${CLAUDE_PLUGIN_ROOT}`). 프로젝트 루트에서 진행한다.
+`P`는 vibe 배포본의 루트다. Codex에서 직접 부를 때는 `$vibe-sdd-proof:vibe-setup`을 사용한다. Spec Kit 스킬은 `.agents/skills/`에서 찾는다. Claude Code와 Cursor에서는 플러그인 루트와 각 호스트의 스킬 경로를 쓴다.
 
 감지 → 질문 → 쓰기 → 검증. 이미 정해진 값은 현재값으로 보여 주고 바꿀 때만 묻는다.
-질문은 AskUserQuestion, 한 번에 최대 4개. 단계마다 한 줄 상태: `[setup] <단계> ok|건너뜀|막힘 — …`
+질문은 현재 호스트의 질문 도구로 한 번에 최대 4개. 도구가 없으면 채팅으로 묻고 답을 기다린다. 단계마다 한 줄 상태: `[setup] <단계> ok|건너뜀|막힘 — …`
 
 **개발자가 아닌 사람도 끝까지 가게 한다.**
 - 기술 질문(서버 명령 · 포트 · 헬스체크 · 테스트 리포트 · 의존성 설치)마다 첫 선택지는 **«모르겠어요 — 알아서 (추천)»**. 고르면 `node "P/extension/scripts/detect.cjs" --json` 의 값을 쓰고, `notes` 를 쉬운 말 한 줄씩으로 알린다.
 - 질문 문장은 화면에서 생기는 일로 쓴다. 예: «앱을 켜는 명령» (O) · «server.start» (X). 설정 키 이름은 괄호로만.
 - 감지도 못 하는 칸은 비워 두고 «나중에 개발자가 채울 칸» 으로 표시. 멈추지 않는다.
 
+## 0. 대상 프로젝트와 배포본
+
+1. 사용자가 지정한 프로젝트 폴더에서 진행한다. 경로가 주어지지 않았으면 현재 작업 위치에서 프로젝트가 명확한지 확인한다. Git 프로젝트는 저장소 루트와 기본 브랜치를 확인한다. Unity는 `Assets`, `Packages`, `ProjectSettings`가 들어 있는 폴더를 찾는다. 여러 프로젝트가 한 Git 저장소에 있고 대상이 모호하면 저장소 전체와 개별 프로젝트 중 적용 범위를 확인한다. 홈 폴더나 여러 프로젝트가 모인 폴더에 임의로 설치하지 않는다.
+2. **Codex:** 현재 스킬 파일의 실제 경로에서 `skills/vibe-setup/SKILL.md`를 제외해 배포본 루트 `P`를 찾는다. `P/install/codex.cjs`와 이 스킬 파일이 있는지 확인한다. 이 방법으로 찾을 수 없으면 사용자에게 배포본 경로를 묻는다.
+3. **Codex:** 대상 폴더의 `.agents/skills/`에서 `vibe-setup`, `vibe-doctor`, `vibe-feature`, `vibe-research`가 연결되어 있고 각 `SKILL.md`를 읽을 수 있는지 확인한다. 연결이 빠졌다면 Node.js 18 이상을 확인하고, 배포본과 대상의 실제 경로를 `dist`와 `target`으로 잡아 아래 명령을 실행한다. 이름이 같은 기존 스킬과 충돌하면 설치기의 오류를 확인하고 기존 파일을 보존한다.
+
+   macOS · Linux
+
+   ```bash
+   node "$dist/install/codex.cjs" "$target"
+   ```
+
+   Windows PowerShell
+
+   ```powershell
+   node (Join-Path $dist 'install/codex.cjs') $target
+   ```
+
 ## 1. 도구
 
-먼저 준비물 스크립트를 돌린다 (설치는 안 하고 표만 낸다):
-- Windows: `powershell -ExecutionPolicy Bypass -File "P/install/check.ps1"`
-- macOS · Linux · Git Bash: `bash "P/install/check.sh"`
+### Codex
 
-| 도구 | 없을 때 |
-|---|---|
-| git · node ≥ 18 · uv · gh | 스크립트가 낸 설치 명령을 보여 준다. Windows 면 «한 번에 설치할까?» 를 묻고, 응이면 사용자에게 `check.ps1 -Install` 을 **직접** 실행하게 안내한다 (대신 설치하지 않는다) |
-| GitHub 로그인 | `gh auth login` 을 사용자가 직접 (브라우저 로그인) |
-| 브라우저 | 없어도 진행. 화면 증명 때 Chrome/Edge 또는 `npx playwright install chromium` |
+- 먼저 2절과 2-1을 기준으로 대상 프로젝트의 Spec Kit 초기화, Codex 통합, vibe 확장과 훅 등록 상태를 확인한다. 등록할 항목이 없으면 `specify` 버전 검사와 공용 설치 명령을 모두 건너뛴다. 프로젝트 설정 파일과 로컬 스킬 연결만 남아 있어도 공용 설치는 필요 없다.
+- 등록할 항목이 있을 때만 `specify --version`을 실행한다. 성공하면 그 CLI로 2절을 진행한다. `uv`가 없어도 공용 설치 명령을 호출하지 않는다.
+- **등록이 필요하고 `specify --version`이 실패할 때만** 공용 설치 스크립트를 실행한다. macOS · Linux에서는 `bash "P/install/specify.sh"`, Windows PowerShell에서는 `& "P/install/specify.ps1"` 중 해당하는 것 하나를 쓴다. 성공하면 출력된 `SPECIFY_EXE=` 실행 경로를 확인하고, 이 경로로 곧바로 2절과 2-1을 이어간다.
+- 공용 설치가 실패하면 실패한 단계와 이유를 기록하고 같은 조건에서 설치를 반복하지 않는다. CLI가 정상인데 프로젝트 명령이 실패하면 해당 명령과 프로젝트 설정을 진단한다.
+- 프로젝트 감지나 바이브 증명 도구를 실행하는 단계에서는 `node --version`으로 Node.js 18 이상인지 확인한다.
+- 이 단계에서는 `gh`나 GitHub 로그인을 요구하지 않는다. 브라우저는 웹 화면 증명을 쓰는 경우에 확인한다. Git은 3절에서 로컬 저장소와 작업 브랜치 사용 여부를 확인할 때 다룬다.
 
-빠진 것이 있으면 여기서 멈추고, 채운 뒤 `/vibe-setup` 을 다시 부르라고 한다.
+### Claude Code · Cursor
+
+준비물 스크립트를 실행한다. Windows에서는 `P/install/check.ps1`, macOS · Linux · Git Bash에서는 `bash "P/install/check.sh"`를 쓴다. git, gh, Node.js 18 이상, uv와 GitHub 로그인 상태를 확인한다. 빠진 준비물이 있으면 설치 명령을 안내한다. Windows에서는 사용자가 원하면 `check.ps1 -Install`로 준비할 수 있다. 브라우저는 웹 화면 증명을 쓰는 경우에 확인한다.
 
 ## 2. Spec Kit
 
-- `.specify/` 와 `/speckit-*` 스킬이 있으면 건너뜀.
-- 없으면 동의를 받고:
-  `uvx --from git+https://github.com/github/spec-kit.git specify init --here --force --non-interactive --integration claude`
-  (Windows 는 `--script ps` 또는 Git Bash 면 `--script sh`)
-- Windows 에서 `pywin32 … os error 32` 나 uv 캐시 lock 대기가 나면: 별도 캐시로 다시 — `UV_CACHE_DIR=<임시폴더> uvx …`
-- 옛 문서의 `--ai claude` 는 지금 Spec Kit 에 없다.
+- **Codex:** 기존 Git 프로젝트는 초기화나 통합 추가 전에 2-1의 기본 브랜치와 worktree 조건을 확인한다. `.specify/`와 `.agents/skills/speckit-specify/SKILL.md`가 둘 다 있으면 초기화를 건너뛰고 2-1에서 vibe 등록을 확인한다. 기존 Spec Kit 프로젝트에 Codex 스킬이 없으면 `specify integration install codex`로 추가한다.
+- **Codex:** Spec Kit를 처음 쓰는 프로젝트에서는 공용 CLI로 `specify init --here --force --non-interactive --integration codex`를 실행한다. Windows PowerShell에는 `--script ps`, Git Bash에는 `--script sh`를 붙인다. 기존 파일과 충돌하면 충돌 내용을 확인하고 보존한다. 로컬 Git 저장소가 없는 프로젝트도 여기서 Spec Kit를 초기화할 수 있다.
+- **Claude Code · Cursor:** `.specify/`와 해당 호스트의 `speckit-*` 스킬이 있으면 초기화를 건너뛴다. 새로 설치할 때는 해당 호스트의 통합 키를 지정한다. Claude Code에서의 예시는 `uvx --from git+https://github.com/github/spec-kit.git specify init --here --force --non-interactive --integration claude`다. 이후 같은 CLI를 확장 등록에도 사용한다.
+- Windows에서 uv 캐시 잠금이 발생하면 별도 임시 폴더를 `UV_CACHE_DIR`로 지정해 재시도한다.
 
 ## 2-1. vibe 확장 (증명 도구)
 
-- **기본 브랜치(main)에서만 설치 · 업데이트한다.** 지금 브랜치가 기본 브랜치가 아니거나 linked worktree 안이면 멈추고 «main 에서 다시 실행해 줘» — 기능 브랜치마다 따로 설치하면 PR 이 add/add 충돌난다 (출시 전 `ship-check` 가 막는다).
-- 설치 · 업데이트 뒤엔 확장 파일(`.specify/extensions*`, `.claude/skills/speckit-vibe-*`)만 커밋할지 묻고, 진행 중인 기능 브랜치에는 «main 을 받아 확장 파일을 맞추라» 고 알린다.
-- `.specify/extensions/vibe/extension.yml` 이 있고 버전이 `P/extension/extension.yml` 과 같으면 건너뜀.
-- 없거나 낮으면: `uvx --from git+https://github.com/github/spec-kit.git specify extension add --dev "P/extension" --force`
+- **기존 Git 저장소에서는 기본 브랜치의 원본 작업 폴더에서 설치 · 업데이트한다.** 기능 브랜치나 linked worktree에서는 기본 브랜치 쪽에 설치하도록 안내한다. Git 저장소가 없는 Codex 프로젝트는 대상 폴더에서 로컬 설치를 계속한다.
+- 설치 · 업데이트 뒤엔 `.specify/` 의 설치 파일과 호스트별 Spec Kit 스킬을 기본 브랜치에 커밋할지 묻는다. Codex는 `.agents/skills/speckit-*` 가 대상이다. 진행 중인 기능 worktree는 기본 브랜치에서 설치 파일을 받도록 안내한다. 로컬 배포본을 가리키는 `vibe-*` 심볼릭 링크는 커밋 대상에서 뺀다.
+- `.specify/extensions/vibe/extension.yml`의 버전이 배포본과 같고, 해당 호스트의 스킬 4개와 아래 훅 5개가 있으면 확장 등록을 건너뛴다.
+- Codex에서 바이브 확장 스킬을 등록해야 하는데 `.specify/integration.json`의 기본 통합이 다른 호스트이면, 확장을 추가하거나 다시 등록하기 전에 `specify integration use codex`로 Codex를 기본으로 선택한다. 기존 통합은 설치된 상태로 유지된다. 사용자가 다른 호스트를 기본으로 유지하기로 했다면 기본 통합을 바꾸지 말고 Codex용 확장 등록이 남았다고 알린다.
+- 배포본과 버전이 다르거나 확장 스킬·훅이 빠졌으면 1절에서 확인한 CLI로 `specify extension add --dev "P/extension" --force` 를 실행한다. Codex에서는 버전이 같아도 `.agents/skills/speckit-vibe-{check-spec,check-paths,scaffold,proof}/SKILL.md` 중 하나가 빠졌으면 확장 등록을 다시 확인한다. 복구가 필요하면 같은 명령으로 갱신한다.
 - 확인: `.specify/extensions.yml` 의 hooks 에 `after_specify` · `after_clarify` · `after_plan` · `after_tasks` · `after_implement` → `speckit.vibe.*` 가 있다.
 - 이후 모든 도구는 프로젝트 안 `X = .specify/extensions/vibe` 에서 부른다 (플러그인 경로가 바뀌어도 안전).
 
 ## 2-2. pstack (없으면 묻고 설치)
+
+Codex에서는 이미 사용할 수 있는 `correct` 스킬이 있으면 활용한다. 없으면 vibe의 간이 교정 절차로 진행한다. Codex는 여기서 2-3으로 넘어간다. 아래 설치 절차는 Claude Code와 Cursor용이다.
 
 - 이 세션의 스킬 목록에 pstack 의 `correct` · `setup-pstack` 이 보이면 `[setup] pstack 감지 — 교정은 pstack correct 로` 한 줄. 끝.
 - 없으면 묻는다 (AskUserQuestion):
@@ -106,9 +126,9 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 | 기술 · 성능 기준 | 예시 그대로 / 숫자만 바꿔서 — 예: 웹 «LCP 2.5초 · 접근성 AA», 전시 «60fps · 첫 프레임 3초», CLI «시작 100ms · 의존성 0» |
 | 변경 · 개정 방식 | 말할 때만 (추천): 원칙 추가 = MINOR, 문구 수정 = PATCH, 원칙을 뒤집거나 없앰 = MAJOR + 사용자 승인 / 내가 정할게 |
 
-**채운다** — 답을 받으면 `speckit-constitution` 절차 그대로. 사용자에게 `/speckit-constitution` 을 치라고 하지 않는다 — Skill 로 부르거나 `.claude/skills/speckit-constitution/SKILL.md` 를 읽고 네가 한다.
+**채운다** — 답을 받으면 `speckit-constitution` 절차 그대로. 사용자에게 `/speckit-constitution` 을 치라고 하지 않는다 — 현재 호스트의 constitution 스킬을 읽고 실행한다. Codex 경로는 `.agents/skills/speckit-constitution/SKILL.md` 다.
 
-1. `.specify/scripts/bash/resolve-template.sh constitution-template --json` 로 활성 템플릿을 받는다. 실패하면 멈추고 오류를 보여 준다 (한 겹만으로 채우지 않는다).
+1. 설치된 `speckit-constitution` 스킬에 적힌 프로젝트의 활성 템플릿 명령을 쓴다. Bash용은 `.specify/scripts/bash/resolve-template.sh constitution-template --json`, PowerShell용은 `& ./.specify/scripts/powershell/resolve-template.ps1 constitution-template -Json`이다. 템플릿을 읽지 못하면 오류를 보여 주고 이 단계에서 멈춘다.
 2. 답을 원칙 3~5개로 적는다: 이름 한 줄 + 선언문(MUST · SHOULD) + 이유 한 줄. 제목의 `[PROJECT_NAME]` 은 레포 · 프로젝트 이름으로. 성격에 맞는 섹션 2개(예: «기술 기준» · «작업 방식»)와 Governance(개정 절차 · 버전 규칙 · 준수 확인)도 채운다.
 3. 맨 위에 `<!-- Sync Impact Report -->` 주석 — 버전 1.0.0(첫 제정), Ratified · Last Amended 는 오늘(YYYY-MM-DD).
 4. `.specify/memory/constitution.md` 에 덮어쓴다. `.specify/templates/*` 는 건드리지 않는다.
@@ -116,7 +136,11 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 
 **건너뛰면** — 파일을 만들지도 고치지도 않는다. `[setup] 헌법 건너뜀 — 첫 기능 만들 때 다시 물어봄` 한 줄. 묻지 않고 넘어가지 않는다(한 번은 물어야 채울 기회가 생긴다).
 
-## 3. GitHub · 레포
+## 3. Git · GitHub
+
+- **Codex:** 기존 Git 저장소에서 유효한 기본 브랜치를 찾아 `worktree.base`에 설정한다. 원격 기본 브랜치가 없으면 확인한 로컬 기본 브랜치를 사용한다. 기존에 지정한 유효한 값은 유지한다. Git 저장소나 첫 커밋이 없으면 로컬 설정을 계속하고, 새 설정에는 `worktree.enabled: false`를 기본값으로 쓴다. 나중에 저장소와 기준 커밋을 준비하면 worktree를 켤 수 있다.
+- **Codex:** 로컬 설치 중 GitHub 저장소를 만들거나 로그인할 필요는 없다. 사용자가 원격 연결이나 PR을 요청했을 때 `gh`, 로그인, 원격 저장소를 확인한다.
+- **Claude Code · Cursor:**
 
 - `git rev-parse --show-toplevel` 이 실패하면 `git init` 할지 묻는다.
 - `git remote -v` 가 비면: `gh repo create <이름> --private|--public --source . --push` 할지 묻는다. 공개 범위는 사용자가 고른다. 동의 없이 만들지 않는다.
@@ -133,7 +157,7 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 
 ## 4-1. 앱이 없을 때 (빈 저장소)
 
-`detect.cjs --json` 의 `app` 이 `false` 면 묻는다: «아직 앱이 없어요. 기본 웹 앱 뼈대로 시작할까요?»
+`Assets`, `Packages`, `ProjectSettings`가 들어 있는 Unity 프로젝트는 기존 앱으로 처리하고 4-2로 넘어간다. 그 외에는 `detect.cjs --json`의 `app`이 `false`일 때 묻는다: «아직 앱이 없어요. 기본 웹 앱 뼈대로 시작할까요?»
 - **뼈대로 시작 (추천)** → `P/templates/starter/` 를 프로젝트 루트로 복사 (이미 있는 파일은 덮어쓰지 않음) → `npm install` → `npx vitest run` 통과 확인 → 이 뼈대에 맞는 설정(`starter/vibe.config.json`)을 그대로 쓴다. 5 를 건너뛴다.
   - 뼈대: `server.js`(env PORT · `/healthz` · `public/` 정적 파일) · vitest · playwright · 기본 테스트 1개. 프레임워크 없음 — 기능을 만들며 필요하면 plan 에서 정한다.
 - **이미 쓸 기술이 정해져 있어요** → 무엇인지 한 줄 받아 헌법 · 첫 plan 에 넘기고 5 로.
@@ -152,7 +176,8 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 
 질문마다 «모르겠어요 — 알아서 (추천)» 를 첫 선택지로 (값은 detect.cjs).
 
-- 화면이 있는 앱인가? 없으면 서버 · playwright 단계 건너뜀 (SC 는 test 로만 증명).
+- **Unity:** 프로젝트가 실제로 쓰는 경우에만 웹 서버, 브라우저, DB를 설정한다. 기존 Unity 테스트 실행 명령은 4-2의 공통 검사에 연결할 수 있다. 현재 성공 기준별 판정기는 Vitest·pytest JSON을 읽는다. NUnit XML과 네이티브 게임 화면을 성공 기준별 보고서에 넣으려면 별도 연동이 필요하다. 어떤 증명까지 가능한지 설정 결과에 알린다.
+- 웹 화면이 있는 앱인가? 없으면 서버 · playwright 단계 건너뜀 (SC 는 test 로만 증명).
 - `server.start` — 포트는 `{port}` 또는 env `PORT` 로 받게. 예: `npm run dev -- --port {port}`
 - `server.healthz` · `server.portBase` · `server.forbiddenPorts` (이미 쓰는 포트)
 - `db.name` · `db.create` · `db.migrate` · `db.seed` — `{NNN}` `{db}` 치환
@@ -163,7 +188,9 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 
 `node "P/extension/tools/models.cjs" --table` 로 현재값을 보여 준다.
 
-**(a) 호스트.** 지금 돌고 있는 곳으로 정한다 — Claude Code 면 `claude-code`, Cursor 면 `cursor`. `models.host` 에 적는다.
+**(a) 호스트.** 지금 돌고 있는 곳으로 정한다 — Claude Code면 `claude-code`, Cursor면 `cursor`, Codex면 `codex` 다. `models.host` 에 적는다.
+
+**Codex:** 기본값은 세 역할 모두 `inherit` 이다. 기존 설정의 호스트를 변경한다면 역할 모델과 `available` 도 Codex 기준으로 갱신한다. 사용자가 현재 세션에서 지정 가능한 모델 ID를 확인해 줬을 때만 `models.available` 과 해당 역할에 넣는다. 아래 예산 프리셋은 건너뛰고 (d)에서 설정을 확인한다.
 
 **(b) 예산을 묻는다** (지금 값에 «현재» 표시):
 
@@ -184,9 +211,9 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
 ## 6. 쓰기
 
 - 프로젝트 루트 `vibe.config.json` (있으면 바뀐 키만 갱신)
-- `P/templates/rules/routing.md` 의 라우팅 줄들을 `CLAUDE.md` 와 `AGENTS.md` 에 추가 (한 줄씩, 이미 있는 줄은 생략, 기존 내용은 지우지 않음). Cursor 를 쓰면 `.cursor/rules/vibe.mdc` 에도.
-- `.gitignore` 에 `evidenceDir` 추가
-- `CLAUDE.md` (없으면 `AGENTS.md`) 에 교정 규칙 표가 없으면 만든다:
+- `P/templates/rules/routing.md` 의 라우팅 줄들을 `AGENTS.md` 에 추가. Claude Code와 Cursor에서는 `CLAUDE.md` 에도 추가 (한 줄씩, 이미 있는 줄은 생략, 기존 내용은 지우지 않음). Cursor 를 쓰면 `.cursor/rules/vibe.mdc` 에도.
+- `.gitignore` 에 `evidenceDir` 추가. Codex는 설치 스크립트가 만든 네 로컬 링크(`/.agents/skills/vibe-setup`, `/.agents/skills/vibe-doctor`, `/.agents/skills/vibe-feature`, `/.agents/skills/vibe-research`)도 각각 추가한다.
+- 교정 규칙 표는 Codex에서 `AGENTS.md` 에 쓴다. 다른 호스트는 `CLAUDE.md` (없으면 `AGENTS.md`)를 쓴다.
 
   ```markdown
   ## 규칙 ↔ 막는 곳
@@ -198,6 +225,14 @@ if [ ! -f "$f" ] || grep -qE '\[[A-Z][A-Z_0-9]*\]' "$f"; then echo "비어 있�
   ```
 
 ## 7. 검증
+
+Codex에서는 완료를 보고하기 전에 대상 폴더에서 다음을 확인한다.
+
+- 0절의 vibe 스킬 4개가 연결되어 있고 각각의 `SKILL.md`를 읽을 수 있다.
+- `.specify/`와 `.agents/skills/speckit-specify/SKILL.md`가 있으며, 2-1의 vibe 확장 스킬과 증명 훅 5개가 등록되어 있다.
+- `vibe.config.json`을 JSON으로 읽을 수 있고 기존에 유지하기로 한 설정이 남아 있다.
+
+이미 설정된 상태라면 기존 파일을 유지하면서 확인한다. 최종 안내에는 이번에 설정한 항목, 기존 설정을 재사용한 항목, 오류로 완료하지 못한 항목을 적는다. 설치나 등록이 막혔다면 완료로 표시하지 않는다.
 
 1. `node "P/extension/scripts/self-test.cjs"` — 임시 폴더에서 scaffold → TODO 상태 judge FAIL → 채운 뒤 judge PASS 를 확인하고 지운다.
 2. 서버가 설정돼 있으면 `node "P/extension/scripts/bootstrap.cjs" launch --number 999 --slug setup-check --no-worktree` → `doctor --number 999` → `cleanup --number 999`.
