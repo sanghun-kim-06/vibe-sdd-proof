@@ -215,7 +215,7 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 | 기능 문서(plan · tasks · quickstart)와 drive · 레시피에 절대경로를 쓰지 않는다 (커밋되면 내 PC 사용자 이름까지 공개됨) — vibe 도구는 `.specify/extensions/vibe/…` | check-paths.cjs · hook after_plan · after_tasks(scaffold) · self-test «문서에 절대경로» (002 재현: 전 5건 FAIL · 후 OK) |
 | vibe 확장은 main 에서만 설치 · 업데이트. 기능 브랜치가 확장 파일을 바꾸면 출시 전에 막는다 | ship-check.cjs · vibe-setup «main 에서만» · self-test «브랜치에서 확장 파일 바꿈» (002 재현: 확장 26개 · 충돌 14개 FAIL → main 맞춤 후 OK, PR MERGEABLE) |
 | PR 을 만들기 전에 base 와의 충돌을 먼저 찾는다 | ship-check.cjs (git merge-tree) · self-test «main 과 충돌» |
-| PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature «출시» 절의 형식 |
+| PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature `ship.md` 의 형식 |
 | 리서치 직후 바로 만들 때 문서가 사라지지 않는다 — 끝에 커밋 · 푸시를 묻고, 안 올린 리서치는 bootstrap 이 새 worktree 로 옮긴다 | vibe-research «5. 원격에 올리기» · bootstrap.cjs carryResearch (재현: 푸시함 → 안 옮김 · 커밋 안 함/푸시 안 함 → 옮김) |
 | 린트 · 전체 테스트는 개발자가 관리하는 명령을 가리키기만 하고, 이번 변경이 새로 깨뜨린 것만 막는다 | run-checks.cjs (checks · base 비교 캐시) · run-proof 가 증명 전에 실행 · 보고서 · PR 댓글에 한 줄 (재현: 새 실패 ❌ exit 1 · base 에서도 실패 ⚠ 통과) |
 | 검사를 끄거나 약하게 만드는 변경은 개발자 확인 없이 출시하지 않는다 | ship-check.cjs «검사 약화» (설정 파일 · eslint-disable · @ts-ignore · noqa · .skip · .only) · `--allow-check-changes` · PR «개발자 리뷰 필요» 절 |

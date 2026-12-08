@@ -9,7 +9,7 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 
 | 항목 | 확인 |
 |---|---|
-| 준비물 | Codex는 `vibe-setup`의 Codex 준비물 확인 절차를 따른다. Claude Code와 Cursor는 `P/install/check.ps1` (Windows) 또는 `P/install/check.sh`로 확인한다. |
+| 준비물 | Codex는 `vibe-setup` 의 `hosts/codex.md` 1 절차를 따른다. Claude Code와 Cursor는 `P/install/check.ps1` (Windows) 또는 `P/install/check.sh`로 확인한다. |
 | git | `git --version` · 저장소 안인지 |
 | GitHub PR | `gh auth status`를 확인한다. 로컬 설치와는 별도 항목이다. |
 | node ≥ 18 | `node --version` |
