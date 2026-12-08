@@ -26,23 +26,21 @@ Windows PowerShell
 & .\install\specify.ps1
 ```
 
-**프로젝트마다 한 번.** 대상 프로젝트를 Codex에서 열고 개인 스킬 `$project-setup`을 실행합니다. 이 스킬은 공용 `specify`를 재사용해 프로젝트의 Spec Kit 설정을 만들고 vibe 확장을 등록합니다. 개인 스킬 등록 전에는 이 폴더에서 아래 명령으로 연결한 다음 대상 프로젝트에서 `$vibe-sdd-proof:vibe-setup`을 선택해도 됩니다.
+**프로젝트마다 한 번.** 대상 프로젝트를 Codex에서 열고 개인 스킬 `$project-setup`을 실행합니다. 이 스킬은 공용 `specify`를 재사용해 프로젝트의 Spec Kit 설정을 만들고 vibe 확장을 등록합니다. 개인 스킬 파일은 `install/project-setup/SKILL.md`에 있습니다. 개인 스킬 등록 전에는 배포본 루트에서 아래 명령으로 연결한 다음, 대상 프로젝트의 Codex에서 `$vibe-sdd-proof:vibe-setup`을 선택해도 됩니다.
 
 ```bash
 node install/codex.cjs "/path/to/project"
 ```
 
-Node.js 18 이상은 vibe 도구 실행에 필요합니다. 로컬 초기화는 GitHub 연결 없이 진행할 수 있으며, GitHub CLI와 로그인은 PR을 만들 때 확인합니다. 기존 Spec Kit 프로젝트에는 `specify integration install codex`를 사용합니다.
+Node.js 18 이상은 vibe 도구 실행에 필요합니다. 로컬 초기화는 GitHub 연결 없이 진행할 수 있으며, GitHub CLI와 로그인은 PR을 만들 때 확인합니다. 기존 Spec Kit 프로젝트에는 `specify integration install codex`로 통합을 추가합니다. 다른 호스트가 기본 통합이면 `specify integration use codex`로 Codex를 선택한 뒤 확장 스킬을 등록합니다.
 
 - `$vibe-sdd-proof:vibe-feature`는 기능을 명세하고 성공 기준별 증명 보고서를 만듭니다.
 - `$vibe-sdd-proof:vibe-doctor`는 Spec Kit와 증명 도구의 설치 상태를 점검합니다.
 - `$vibe-sdd-proof:vibe-research`는 `docs/research/`에 조사 결과를 정리합니다.
 
-설치 스크립트는 대상 프로젝트의 `.agents/skills/vibe-*`에 이 폴더를 가리키는 로컬 링크를 만듭니다. 설정 과정에서 로컬 링크 네 개를 `.gitignore`에 추가합니다. 팀원마다 스크립트를 실행합니다. Spec Kit가 설치한 `speckit-*`와 `.specify/extensions/vibe/`는 프로젝트의 기본 브랜치에서 관리합니다. `$vibe-sdd-proof:vibe-setup`에서 설치한 스킬이 목록에 안 보이면 Codex 대화를 새로 엽니다.
+설치 스크립트는 대상 프로젝트의 `.agents/skills/vibe-*`에 배포본의 스킬을 가리키는 로컬 링크를 만듭니다. Codex CLI 0.174.0의 스킬 목록에 표시되는 이름은 `vibe-sdd-proof:vibe-setup`처럼 `vibe-sdd-proof:`가 붙은 형태입니다. 설정 과정에서 로컬 링크 네 개를 `.gitignore`에 추가합니다. 팀원마다 스크립트를 실행합니다. Spec Kit가 설치한 `speckit-*`와 `.specify/extensions/vibe/`는 프로젝트의 기본 브랜치에서 관리합니다. `$vibe-sdd-proof:vibe-setup`에서 설치한 스킬이 목록에 안 보이면 Codex 대화를 새로 엽니다.
 
 Codex는 기본적으로 판단, 구현, 실행 역할에 현재 세션 모델을 사용합니다. 역할별 모델을 지정하려면 `models.host`를 `codex`로 설정하고, 세션에서 사용할 수 있는 모델 ID를 확인해 `models.available`과 해당 역할에 넣습니다.
-
-이 작업본은 [vibe-sdd-proof의 `1362d54`](https://github.com/sanghun-kim-06/vibe-sdd-proof/tree/1362d548b9f4d88ebb24e82e58cb7b747b8aa818)에서 시작했습니다. 함께 받은 [Spec Kit `be0c8d6`](https://github.com/github/spec-kit/tree/be0c8d65066b576ddf734ea7a58db0b45c0e0b0f) 소스는 상위 폴더의 `spec-kit/`에 있습니다.
 
 ### Claude Code
 

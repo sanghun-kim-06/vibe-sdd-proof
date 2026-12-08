@@ -81,6 +81,23 @@ try {
   expect('resolve 가 drive 찾음', resolved.length === 1 && resolved[0].featureId === 'demo');
   expect('scaffold 한 drive · 레시피에 절대경로 없음', node('tools/check-paths.cjs', ['--specs', specs]).status === 0);
 
+  expect('화면 SC가 있으면 기존 브라우저 증명 준비 유지', js.includes('await loadChromium().launch(launchOpts())'));
+
+  const headlessSpecs = '002-headless';
+  const headlessSpecDir = path.join(tmp, 'specs', headlessSpecs);
+  fs.mkdirSync(headlessSpecDir);
+  fs.writeFileSync(path.join(headlessSpecDir, 'spec.md'), `## Success Criteria
+
+- **SC-001**: 운영팀이 검토한다. [N/A: 수동 검토]
+`);
+  const headlessScaffold = node('tools/drive-scaffold.cjs', ['--id', 'headless', '--specs', headlessSpecs]);
+  expect('화면 없는 SC의 scaffold 성공', headlessScaffold.status === 0);
+  const headlessProof = node('tools/run-proof.cjs', ['--specs', headlessSpecs, '--run-id', 'headless-selftest']);
+  const headlessOut = path.join(tmp, 'verify-out', 'headless-selftest', 'headless');
+  expect('Playwright 없이 화면 없는 SC 판정 및 보고서 작성',
+    headlessProof.status === 0 && /JUDGE PASS/.test(headlessProof.stdout) &&
+    fs.existsSync(path.join(headlessOut, 'index.html')));
+
   // 3. TODO 그대로 → FAIL
   writeResult([
     { sc: 'SC-001', via: 'screen', name: 'a', ok: false, todo: true, evidence: 'TODO' },

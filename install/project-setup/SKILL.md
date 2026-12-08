@@ -11,12 +11,7 @@ description: 사용자가 지정한 신규 또는 기존 프로젝트에 GitHub 
 
 ## 2. 준비물 확인과 설치
 
-사용자가 vibe 확장판의 경로를 지정했다면 그 경로를 쓴다. 경로가 없다면 현재 운영체제에서 다음 위치를 먼저 확인한다.
-
-- macOS는 `~/Desktop/Spec-Kit_exp/vibe-sdd-proof-codex`를 확인한다.
-- Windows는 PowerShell에서 `[Environment]::GetFolderPath('Desktop')`로 바탕화면을 찾고, 그 아래 `Spec-Kit_exp/vibe-sdd-proof-codex`를 확인한다. OneDrive 등으로 바탕화면 위치가 바뀐 경우에도 실제 경로를 쓴다.
-
-확장판에는 `install/codex.cjs`와 `skills/vibe-setup/SKILL.md`가 있어야 한다. 기본 위치에서 못 찾으면 Windows의 `C:/Tools/Spec-Kit_exp/vibe-sdd-proof-codex`처럼 사용자가 보관한 경로를 묻는다.
+현재 스킬 파일의 실제 경로에서 `install/project-setup/SKILL.md`를 제외해 배포본 루트 `P`를 찾는다. `P/install/codex.cjs`와 `P/skills/vibe-setup/SKILL.md`가 있는지 확인한다. 개인 스킬 폴더에 복사해 사용 중이라 이 방법으로 배포본을 찾을 수 없으면 사용자에게 배포본 경로를 묻는다.
 
 ### 공용 uv와 Spec Kit CLI
 
@@ -24,21 +19,21 @@ description: 사용자가 지정한 신규 또는 기존 프로젝트에 GitHub 
 
 1. 현재 프로젝트에 Spec Kit 초기화나 Codex 통합, vibe 확장·훅 등록이 필요한지 확인한다. 필요한 등록이 모두 되어 있으면 `specify`를 검사하거나 공용 설치 명령을 실행하지 않고, 설정 파일과 스킬을 확인한다.
 2. 등록할 항목이 있을 때만 `specify --version`을 실행한다. 성공하면 기존 `specify`를 사용해 프로젝트 설정을 이어간다. `uv`가 없더라도 공용 설치 명령을 실행하지 않는다.
-3. **등록할 항목이 있고 `specify --version`을 실행할 수 없거나 실패한 경우에만** 아래에서 운영체제에 맞는 명령 하나를 실행한다. 설정 파일 누락이나 프로젝트 명령 오류만으로 정상 CLI를 다시 설치하지 않는다.
+3. **등록할 항목이 있고 `specify --version`을 실행할 수 없거나 실패한 경우에만** 배포본 루트 `P`를 셸 변수 `dist`에 넣고 아래에서 운영체제에 맞는 명령 하나를 실행한다. 설정 파일 누락이나 프로젝트 명령 오류만으로 정상 CLI를 다시 설치하지 않는다.
 
 **Mac (zsh 또는 Bash)**
 
 ```bash
-bash "$HOME/Desktop/Spec-Kit_exp/vibe-sdd-proof-codex/install/specify.sh"
+bash "$dist/install/specify.sh"
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-& (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Spec-Kit_exp\vibe-sdd-proof-codex\install\specify.ps1')
+& (Join-Path $dist 'install/specify.ps1')
 ```
 
-확장판이 다른 곳에 있으면 확인한 확장판 경로의 `install/specify.sh` 또는 `install/specify.ps1`을 실행한다. 설치가 성공하면 출력된 `SPECIFY_EXE=` 실행 경로로 같은 대화에서 설정을 이어간다. 이후 다른 프로젝트에서 `specify`가 작동하면 설치 명령을 다시 실행하지 않는다.
+설치가 성공하면 출력된 `SPECIFY_EXE=` 실행 경로로 같은 대화에서 설정을 이어간다. 이후 다른 프로젝트에서 `specify`가 작동하면 설치 명령을 다시 실행하지 않는다.
 
 ### 프로젝트 설정
 

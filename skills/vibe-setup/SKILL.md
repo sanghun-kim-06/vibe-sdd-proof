@@ -18,7 +18,7 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 ## 0. 대상 프로젝트와 배포본
 
 1. 사용자가 지정한 프로젝트 폴더에서 진행한다. 경로가 주어지지 않았으면 현재 작업 위치에서 프로젝트가 명확한지 확인한다. Git 프로젝트는 저장소 루트와 기본 브랜치를 확인한다. Unity는 `Assets`, `Packages`, `ProjectSettings`가 들어 있는 폴더를 찾는다. 여러 프로젝트가 한 Git 저장소에 있고 대상이 모호하면 저장소 전체와 개별 프로젝트 중 적용 범위를 확인한다. 홈 폴더나 여러 프로젝트가 모인 폴더에 임의로 설치하지 않는다.
-2. **Codex:** 사용자가 지정한 배포본 경로를 먼저 쓴다. 없으면 현재 스킬 파일의 실제 경로에서 `skills/vibe-setup/SKILL.md`를 제외해 `P`를 찾는다. 이 방법으로 찾을 수 없으면 macOS의 `~/Desktop/Spec-Kit_exp/vibe-sdd-proof-codex` 또는 Windows PowerShell의 `Join-Path ([Environment]::GetFolderPath('Desktop')) 'Spec-Kit_exp/vibe-sdd-proof-codex'`를 확인한다. `install/codex.cjs`와 이 스킬 파일이 있는지 확인하고, 찾지 못하면 배포본 경로를 묻는다.
+2. **Codex:** 현재 스킬 파일의 실제 경로에서 `skills/vibe-setup/SKILL.md`를 제외해 배포본 루트 `P`를 찾는다. `P/install/codex.cjs`와 이 스킬 파일이 있는지 확인한다. 이 방법으로 찾을 수 없으면 사용자에게 배포본 경로를 묻는다.
 3. **Codex:** 대상 폴더의 `.agents/skills/`에서 `vibe-setup`, `vibe-doctor`, `vibe-feature`, `vibe-research`가 연결되어 있고 각 `SKILL.md`를 읽을 수 있는지 확인한다. 연결이 빠졌다면 Node.js 18 이상을 확인하고, 배포본과 대상의 실제 경로를 `dist`와 `target`으로 잡아 아래 명령을 실행한다. 이름이 같은 기존 스킬과 충돌하면 설치기의 오류를 확인하고 기존 파일을 보존한다.
 
    macOS · Linux
@@ -60,8 +60,8 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - **기존 Git 저장소에서는 기본 브랜치의 원본 작업 폴더에서 설치 · 업데이트한다.** 기능 브랜치나 linked worktree에서는 기본 브랜치 쪽에 설치하도록 안내한다. Git 저장소가 없는 Codex 프로젝트는 대상 폴더에서 로컬 설치를 계속한다.
 - 설치 · 업데이트 뒤엔 `.specify/` 의 설치 파일과 호스트별 Spec Kit 스킬을 기본 브랜치에 커밋할지 묻는다. Codex는 `.agents/skills/speckit-*` 가 대상이다. 진행 중인 기능 worktree는 기본 브랜치에서 설치 파일을 받도록 안내한다. 로컬 배포본을 가리키는 `vibe-*` 심볼릭 링크는 커밋 대상에서 뺀다.
 - `.specify/extensions/vibe/extension.yml`의 버전이 배포본과 같고, 해당 호스트의 스킬 4개와 아래 훅 5개가 있으면 확장 등록을 건너뛴다.
+- Codex에서 바이브 확장 스킬을 등록해야 하는데 `.specify/integration.json`의 기본 통합이 다른 호스트이면, 확장을 추가하거나 다시 등록하기 전에 `specify integration use codex`로 Codex를 기본으로 선택한다. 기존 통합은 설치된 상태로 유지된다. 사용자가 다른 호스트를 기본으로 유지하기로 했다면 기본 통합을 바꾸지 말고 Codex용 확장 등록이 남았다고 알린다.
 - 배포본과 버전이 다르거나 확장 스킬·훅이 빠졌으면 1절에서 확인한 CLI로 `specify extension add --dev "P/extension" --force` 를 실행한다. Codex에서는 버전이 같아도 `.agents/skills/speckit-vibe-{check-spec,check-paths,scaffold,proof}/SKILL.md` 중 하나가 빠졌으면 확장 등록을 다시 확인한다. 복구가 필요하면 같은 명령으로 갱신한다.
-- Codex에서 기존 프로젝트의 기본 통합이 Claude Code여도 Codex용 확장 스킬 4개가 생성됐는지 확인한다.
 - 확인: `.specify/extensions.yml` 의 hooks 에 `after_specify` · `after_clarify` · `after_plan` · `after_tasks` · `after_implement` → `speckit.vibe.*` 가 있다.
 - 이후 모든 도구는 프로젝트 안 `X = .specify/extensions/vibe` 에서 부른다 (플러그인 경로가 바뀌어도 안전).
 
