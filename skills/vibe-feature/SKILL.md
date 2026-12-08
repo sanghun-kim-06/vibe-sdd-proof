@@ -154,6 +154,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 - Claude Code: Agent 도구, `subagent_type` = 에이전트, `model` = 역할 값. Cursor: Task 도구, `model` = slug. `inherit` 이면 `model` 생략. 모델 호출 실패 시 한 번만 `inherit` 으로 다시, 최종 출력에 적음.
 - Codex: 사용할 수 있는 위임 도구로 역할 하나씩 실행한다. 각 호출에 `P/agents/vibe-judge.md`, `vibe-builder.md`, `vibe-runner.md` 중 해당 역할의 본문을 실어 보낸다. 모델을 상속할 때는 모델 인자를 생략한다. 호스트가 위임이나 모델 지정을 지원하지 않으면, 가능한 경우 모델을 상속하고 위임할 수 없는 단계는 직접 수행한다. 구현과 검증은 별도 단계로 진행하고 검증에서 증명 파일과 판정 도구의 결과를 다시 읽는다.
 - Codex는 작업 대상 worktree에서 `.agents/skills/speckit-<단계>/SKILL.md` 를 읽는다. hook의 `speckit.vibe.<이름>` 은 `.agents/skills/speckit-vibe-<이름>/SKILL.md` 다. 현재 세션에서 스킬 호출이 안 되면 그 파일을 읽고 실행한다. 강제 hook은 파일이나 실행 결과까지 확인한 뒤 진행한다.
+- Codex specify (1–2): 신규 기능은 `SPECIFY_FEATURE_DIRECTORY=<specsDir>/NNN-<slug>` 로 넘기고 `.specify/feature.json` 에 같은 경로가 적혔는지 확인한다. 기존 기능은 기존 spec 폴더. Git 확장의 브랜치 hook 이 있으면 현재 브랜치를 `GIT_BRANCH_NAME` 으로 넘기고 `--allow-existing-branch`(PowerShell `-AllowExistingBranch`)를 붙인 뒤, 돌려받은 브랜치가 현재 브랜치와 같은지 확인한다.
 - 넘길 것: worktree 절대경로 · NNN · 맡은 묶음 이름 · 0-0 확인 결과(`새 기능` | `기존 NNN 확장`) · 닿는 리서치 문서 경로(있으면) · 읽을 파일 · (specify) 사용자 원문 그대로 · 해당 호스트의 Spec Kit 스킬을 읽고 **그 안의 hook 절차까지** 그대로 따르라는 말.
 - 에이전트는 사용자에게 묻지 못한다. `questions` 가 오면 네가 묻고, 답을 붙여 같은 역할에 다시.
 - 판정은 hook 이 낸 `JUDGE PASS/FAIL` 로만. 에이전트 요약을 믿지 않는다.
@@ -165,7 +166,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 0-0 사전 확인 | 너 (+ Explore 1회) | 새 번호를 잡기 전에 `specs/INDEX.md` + `docs/research/INDEX.md` → 모자라면 일회용 `Explore` 1회. 겹치면 만들기 전에 «기존 기능을 고칠까 / 새로 만들까», 닿는 리서치 문서는 경로로 judge 에 넘긴다 (위 «0-0 사전 확인») |
 | 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서. 원격 base 에 아직 없는 리서치(커밋 · 푸시 안 함)는 bootstrap 이 새 worktree 로 옮긴다 — 출력에 «리서치 n건 … 옮김» 이 있으면 사용자에게 한 줄: «방금 리서치는 이 기능 PR 에 같이 들어가요». judge 에 넘기는 리서치 경로는 **worktree 안** 경로로 |
 | 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. 정하자면 `vibe-setup` «2-3. 헌법» 의 예시 · 질문 그대로 채운다 (아래 «헌법») |
-| 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (브랜치는 이미 있음). Codex에서 신규 기능에는 `SPECIFY_FEATURE_DIRECTORY=<specsDir>/NNN-<slug>` 를 명시해 `.specify/feature.json` 에 같은 경로가 기록되는지 확인한다. 기존 기능은 기존 spec 폴더를 지정한다. Git 확장의 브랜치 생성 hook이 설치된 프로젝트는 기존 worktree의 현재 브랜치를 `GIT_BRANCH_NAME` 으로 넘기고 hook의 브랜치 스크립트에 `--allow-existing-branch`(PowerShell은 `-AllowExistingBranch`)를 추가한다. hook이 반환한 브랜치가 현재 브랜치와 같은지 확인한다. 기존 Claude 흐름에서 지원하는 번호 옵션은 `--number NNN --short-name <slug>` 다. hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
+| 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음 — Codex 는 위 «Codex specify»). hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
 | 2-G | 너 | spec 관문 — judge 가 준 «새로 생긴 말» 도 함께 (아래 «새로 생긴 말 확인») |
 | 3 plan | judgment | Spec Kit plan + «SC 증명 수단» 표. 화면 증명은 vibe drive(`ev.shot`)로만, 자체 drive · 고정 캡처 경로 금지 |
 | 3-G | 너 | plan 관문 (`gates.plan`) — 끄면 3-T · 4 analyze 와 한 호출 |
