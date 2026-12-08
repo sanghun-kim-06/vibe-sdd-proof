@@ -15,7 +15,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
 - **호스트 파일.** 시작할 때 지금 호스트의 파일 하나만 읽는다 — Codex는 `hosts/codex.md`, Claude Code · Cursor는 `hosts/claude-code-cursor.md`. 역할 호출 방법 · Spec Kit 스킬 위치 · 프로젝트 지침 파일이 여기 있다.
-- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md`.
+- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled` 가 `true` 인 Claude Code 세션이 원본 저장소(worktree 아님)에 있을 때 → `workers.md`.
 
 ## 진행 규칙
 
@@ -99,6 +99,7 @@ Spec Kit 단계를 하나씩 새 에이전트로 끊으면 같은 맥락(spec �
 | 3–4 (`gates.plan` 끔) | `3 plan` → `3-T tasks` → `4 analyze` | analyze 가 고칠 것을 내면 고칠지 |
 
 - 경계는 **사람이 판단하는 곳**(관문 · 질문)이다. 관문을 넘어 다음 묶음까지 한 호출로 가지 않는다 — 관문은 명시적 승인으로만 통과.
+- **구현은 phase 마다 끊는다**: tasks 의 phase 하나에 builder 호출 하나, 다음 phase 는 **새 builder** 로 (앞 builder 를 이어 쓰지 않는다). 한 builder 에 tasks 전체를 맡기면 길어진 맥락을 매번 다시 읽어 비싸다. 증명 hook 은 마지막 phase 의 builder 만 돌린다.
 - **생성과 검증은 묶지 않는다**: `5 implement` 는 `vibe-builder`, `6 보고` 의 SC 표 의미 검토는 `vibe-judge`. 한 호출에 넣지 않는다.
 - 묶음 호출에서도 **명령마다 hook 절차를 그대로** 따른다 — `speckit.vibe.check-spec`(specify · clarify) · `speckit.vibe.check-paths`(plan) · `speckit.vibe.scaffold`(tasks). hook 을 건너뛰고 다음 명령으로 넘어가지 않는다.
 - 묶음 중간에 멈췄다가 다시 부를 때는 **이미 된 단계를 다시 하지 않는다** — 파일 상태를 보고 이어서 (spec 을 다시 쓰지 않는다).
@@ -170,7 +171,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 3 plan | judgment | Spec Kit plan + «SC 증명 수단» 표. 화면 증명은 vibe drive(`ev.shot`)로만, 자체 drive · 고정 캡처 경로 금지 |
 | 3-G | 너 | plan 관문 (`gates.plan`) — 끄면 3-T · 4 analyze 와 한 호출 |
 | 3-T–4 | judgment → 너 | 한 번의 호출로 Spec Kit tasks → analyze. tasks hook 이 drive 뼈대와 증거 phase 를 넣는다. analyze 는 읽기만 — 고칠 것이 있으면 고칠지 묻는다. judge 가 스스로 메우지 않는다 |
-| 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement (증거 phase 의 drive TODO 포함). 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |
+| 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement 를 **phase 하나씩, 매번 새 builder 로** (증거 phase 의 drive TODO 포함). 넘길 때 맡은 phase 의 task 번호와 «마지막 phase 인지» 를 적는다. 마지막 phase 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |
 | 6 보고 | judgment → 너 | judge 에 보고서 SC 표 의미 검토 + `specs/INDEX.md` 에 넣을 한 줄. 어긋남이 있으면 보여 주고 고칠지 묻는다 → 교정 순간 |
 | 7 ship | run → 너 | «됐다» → `specs/INDEX.md` 갱신 → `ship.md` 순서. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
 

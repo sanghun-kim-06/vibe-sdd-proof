@@ -62,6 +62,10 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 - `worktree.enabled` · `worktree.root` (기본 `../{repo}-{NNN}`) · `worktree.branch`
 - `worktree.setup` — 새 worktree 에서 의존성 설치 (예: `npm ci`, `uv sync`). worktree 엔 node_modules 같은 무시 파일이 없다.
 
+## 4-0. 워커 (선택)
+
+호스트 파일 4-0. 호스트 파일에 없으면 건너뛴다.
+
 ## 4-1. 앱이 없을 때 (빈 저장소)
 
 `Assets`, `Packages`, `ProjectSettings`가 들어 있는 Unity 프로젝트는 기존 앱으로 처리하고 4-2로 넘어간다. 그 외에는 `detect.cjs --json`의 `app`이 `false`일 때 묻는다: «아직 앱이 없어요. 기본 웹 앱 뼈대로 시작할까요?»

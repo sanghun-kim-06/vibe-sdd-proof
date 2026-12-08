@@ -31,6 +31,12 @@ const DEFAULTS = {
     base: 'origin/main',
     setup: '',
   },
+  // Herdr 워커 — 기능마다 worktree 에 Claude Code 를 하나씩 띄운다 (skills/vibe-feature/workers.md).
+  //   model: 워커 본체(지휘 · 요약) 모델. 단계별 모델은 아래 models.
+  workers: {
+    enabled: false,
+    model: 'sonnet',
+  },
   server: {
     start: '',
     cwd: '.',
