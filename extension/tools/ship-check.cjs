@@ -15,7 +15,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { loadConfig } = require('../lib/config.cjs');
 
-const VIBE_PATHS = [/^\.specify\/extensions\//, /^\.specify\/extensions\.yml$/, /^\.claude\/skills\/speckit-vibe-/, /^\.cursor\/(?:skills|commands)\/speckit[.-]vibe/];
+const VIBE_PATHS = [/^\.specify\/extensions\//, /^\.specify\/extensions\.yml$/, /^\.(?:claude|agents)\/skills\/speckit-vibe-/, /^\.cursor\/(?:skills|commands)\/speckit[.-]vibe/];
 
 // 개발자가 관리하는 검사 설정
 const CHECK_CONFIG = [

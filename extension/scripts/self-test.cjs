@@ -51,6 +51,19 @@ function writeResult(checks) {
 }
 
 try {
+  const { resolveModels } = require('../lib/config.cjs');
+  const codex = resolveModels({ models: { host: 'codex' } });
+  expect('Codex 역할별 모델은 기본적으로 상속', [codex.judgment, codex.build, codex.run].every((value) => value === 'inherit'));
+  const custom = { host: 'codex', available: ['confirmed-model'], build: 'confirmed-model' };
+  expect('Codex의 확인된 모델 ID 사용', resolveModels({ models: custom }).build === 'confirmed-model');
+  let rejectedModel = false;
+  try {
+    resolveModels({ models: { ...custom, build: 'opus' } });
+  } catch (error) {
+    rejectedModel = /models.available/.test(error.message);
+  }
+  expect('Codex의 확인되지 않은 모델 ID 거부', rejectedModel);
+
   // 1. parse
   const parsed = JSON.parse(node('tools/parse-spec-sc.cjs', ['--specs', specs]).stdout);
   expect('SC 4건 읽음', parsed.length === 4);
@@ -145,6 +158,12 @@ try {
   fs.writeFileSync(path.join(tmp, '.specify', 'extensions', 'vibe', 'x.cjs'), '1\n');
   expect('깨기: 브랜치에서 확장 파일 바꿈 → SHIP FAIL', /확장/.test(ship().stderr));
   fs.rmSync(path.join(tmp, '.specify', 'extensions'), { recursive: true, force: true });
+
+  const codexSkill = path.join(tmp, '.agents', 'skills', 'speckit-vibe-proof');
+  fs.mkdirSync(codexSkill, { recursive: true });
+  fs.writeFileSync(path.join(codexSkill, 'SKILL.md'), 'proof\n');
+  expect('깨기: 브랜치에서 Codex 확장 스킬 바꿈 → SHIP FAIL', /확장/.test(ship().stderr));
+  fs.rmSync(codexSkill, { recursive: true, force: true });
 
   // 검사 약화 (교정: 통과하려고 검사를 끄면 안 된다)
   fs.writeFileSync(path.join(tmp, 'feature.js'), '// eslint-disable-next-line no-unused-vars\nconst x = 1;\n');
