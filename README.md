@@ -4,7 +4,7 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
+> 상태: 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
@@ -197,6 +197,17 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 
 맥락이 이어지는 앞단은 한 에이전트 호출로 묶는다 — `1 specify + 2 clarify`, `3 plan → 관문 → 3-T tasks + 4 analyze` (`gates.plan` 을 끄면 `plan + tasks + analyze` 한 번).
 경계는 사람이 판단하는 곳(관문 · 질문)이고, **생성(`vibe-builder`)과 검증(`vibe-judge`)은 묶지 않는다**.
+구현은 반대로 **tasks 의 phase 마다 새 builder** 로 끊는다. 한 builder 가 전체를 들고 있으면 길어진 맥락을 매번 다시 읽는다.
+
+## 워커 (Herdr, 선택)
+
+기본은 꺼짐이다. [Claude Code](#claude-code) 에서 Herdr(`hc`)를 쓰면 `/vibe-setup` 이 켤지 묻는다.
+
+```json
+"workers": { "enabled": true, "model": "sonnet" }
+```
+
+켜면 원본 저장소의 대화는 지휘자가 되어, 기능마다 worktree 에 Claude Code 워커를 하나씩 띄우고 관문 · 질문만 사람에게 전한다. `model` 은 워커 본체의 모델이고, 판단 · 구현 · 실행은 «역할별 모델» 을 따른다. 절차는 `skills/vibe-feature/workers.md`.
 
 ## 교정을 규칙으로
 

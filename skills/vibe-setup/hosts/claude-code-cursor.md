@@ -34,6 +34,14 @@ Claude Code와 Cursor에서는 플러그인 루트(`P`)와 각 호스트의 스�
 - `git remote -v` 가 비면: `gh repo create <이름> --private|--public --source . --push` 할지 묻는다. 공개 범위는 사용자가 고른다. 동의 없이 만들지 않는다.
 - 기본 브랜치(`git symbolic-ref refs/remotes/origin/HEAD`)를 `worktree.base` 기본값으로.
 
+## 4-0. 워커 (Herdr 를 쓸 때만)
+
+- Claude Code 이고 `hc --help` 가 될 때만 묻는다. 아니면 조용히 건너뛴다.
+- 질문: «기능마다 별도 터미널에서 Claude Code 를 하나씩 띄워 동시에 진행할까요?»
+  - `아니요 — 이 대화에서 (추천)` → `workers.enabled: false` (기본)
+  - `네 — 기능마다 워커` → `workers.enabled: true`. 워커 본체 모델 `workers.model` 은 `sonnet`, 바꿀 때만 묻는다.
+- 켜면 worktree 가 꼭 필요하다. `worktree.enabled` 가 `false` 면 프로젝트 지침에 worktree 만드는 방법이 있는지 확인하고, 없으면 `true` 로 바꿀지 묻는다.
+
 ## 5-1. 모델 (c) 역할에 모델을 붙인다
 
 - `claude-code`: 프리셋 그대로 — large `opus/opus/sonnet` · medium `opus/sonnet/haiku` · small `sonnet/haiku/haiku`. 값은 `opus|sonnet|haiku|fable|inherit`.
