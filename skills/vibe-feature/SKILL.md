@@ -1,6 +1,7 @@
 ---
 name: vibe-feature
-description: 구어체 기능 요청을 받아 명령어 없이 끝까지 — 중복·접점 확인(기능 목차 + 리서치 목차) → 전용 worktree · 포트 → Spec Kit (specify → clarify → plan → tasks → analyze → implement, 맥락이 이어지는 앞단은 묶어서) → SC별 증명 보고서 → «됐다» 면 PR. 사람은 쉬운 질문과 확인에만 답한다. 지적을 받으면 다시 안 생기게 구조로 막을지 묻는다. "만들어줘", "이런 기능 가능?", "기능 추가", "바이브" 에 쓴다. 조사만 필요하면 vibe-research.
+description: 말로 기능을 요청하면 명령어 없이 끝까지 진행해 증명 보고서와 PR 까지 낸다. 중복·접점 확인 → 전용 worktree → Spec Kit(specify → clarify → plan → tasks → analyze → implement, 맥락이 이어지는 앞단은 묶어서) → 성공 기준(SC)별 증명 보고서 → «됐다» 면 PR. 사람은 쉬운 질문과 확인에만 답한다. 조사만 필요하면 vibe-research.
+when_to_use: 사용자가 새 기능, 새 화면, 동작이 바뀌는 변경을 말로 시킬 때 쓴다. 예 — «로그인 붙여서 내보내기 만들어줘», «여기에 필터 추가해줘», «새 화면 하나 만들어봐», «이런 기능 가능해?», «기능 추가하자», «바이브로 하나 더». 쓰지 않는 때 — 단순 질문이나 설명(«이 함수 뭐야»), 기능과 상관없는 오타나 한 줄 고침, 조사만 필요한 요청(그때는 vibe-research), 설치와 환경 점검(vibe-setup, vibe-doctor).
 ---
 
 # vibe-feature — 입구
@@ -16,6 +17,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
 - **호스트 파일.** 시작할 때 지금 호스트의 파일 하나만 읽는다 — Codex는 `hosts/codex.md`, Claude Code · Cursor는 `hosts/claude-code-cursor.md`. 역할 호출 방법 · Spec Kit 스킬 위치 · 프로젝트 지침 파일이 여기 있다.
 - **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled` 가 `true` 인 Claude Code 세션이 원본 저장소(worktree 아님)에 있을 때 → `workers.md`.
+- **자동 트리거.** Claude Code 플러그인에는 `hooks/hooks.json` 과 `hooks/user-prompt-submit.cjs` 가 들어 있다. 프로젝트에 `vibe.config.json` 이나 `.specify/` 가 있으면, 말로 하는 요청마다 «이 프로젝트는 기능 요청을 이 스킬의 흐름으로 처리한다» 는 안내 한 단락이 프롬프트에 붙는다(`/` 명령 · 짧은 확인 답은 그대로 통과). 이 스킬을 부를지는 그래도 네가 판단한다.
 
 ## 진행 규칙
 
