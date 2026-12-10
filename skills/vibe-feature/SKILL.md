@@ -16,7 +16,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
 - **호스트 파일.** 시작할 때 지금 호스트의 파일 하나만 읽는다 — Codex는 `hosts/codex.md`, Claude Code · Cursor는 `hosts/claude-code-cursor.md`. 역할 호출 방법 · Spec Kit 스킬 위치 · 프로젝트 지침 파일이 여기 있다.
-- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled` 가 `true` 인 Claude Code 세션이 원본 저장소(worktree 아님)에 있을 때 → `workers.md`.
+- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled`가 `true`인 원본 Git 저장소의 Claude Code·Codex 또는 공유 Unity 모드의 Codex → `workers.md`.
 - **자동 트리거.** Claude Code 플러그인에는 `hooks/hooks.json` 과 `hooks/user-prompt-submit.cjs` 가 들어 있다. 프로젝트에 `vibe.config.json` 이나 `.specify/` 가 있으면, 말로 하는 요청마다 «이 프로젝트는 기능 요청을 이 스킬의 흐름으로 처리한다» 는 안내 한 단락이 프롬프트에 붙는다(`/` 명령 · 짧은 확인 답은 그대로 통과). 이 스킬을 부를지는 그래도 네가 판단한다.
 
 ## 진행 규칙
@@ -55,6 +55,10 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 5. 확인 결과(`새 기능` 또는 `기존 NNN 확장`)를 judge 에게 넘기는 것에 한 줄로 붙인다 — judge 는 이 줄이 없으면 시작하지 않는다.
    - 이번 요청에 닿는 리서치 문서가 있으면 그 경로(`docs/research/YYYY-MM-DD-<slug>.md`)도 함께 넘긴다 — judge 가 `1 specify + 2 clarify` · `3 plan` 에서 그 문서의 결론 · 추출 규격을 그대로 참고하고, 같은 것을 다시 조사하지 않는다. 문서가 여럿이면 2개까지.
    - 닿는 문서가 없고 조사가 먼저 필요하면 `vibe-research` 로 넘긴다고 한 줄 알린다 (기능 흐름을 멈추지 않고 조사만 먼저 — 결과 문서 경로를 받아 1 specify 로).
+
+## Herdr 워커로 기능 넘기기 (선택)
+
+전체 기능 흐름에서 0-0을 마친 뒤, 위 조건에 맞으면 `workers.md`에 따라 0 준비와 워커 시작을 맡는다. 워커가 요청을 받으면 이 대화에서는 관문과 결과를 중계한다. worktree 모드는 해당 기능의 폴더에서 이어 가고, 공유 Unity 모드는 현재 프로젝트를 그대로 사용한다. 워커는 전달받은 준비 상태에서 시작한다. 작은 수정은 아래 절을 따른다.
 
 ## 작은 수정 (tweak)
 
@@ -170,7 +174,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. `P/skills/vibe-setup/constitution.md` «기능 흐름에서» 그대로 |
 | 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음 — 호스트 파일 «1–2 specify» 가 있으면 따른다). hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
 | 2-G | 너 | spec 관문 — judge 가 준 «새로 생긴 말» 도 함께 (아래 «새로 생긴 말 확인») |
-| 3 plan | judgment | Spec Kit plan + «SC 증명 수단» 표. 화면 증명은 vibe drive(`ev.shot`)로만, 자체 drive · 고정 캡처 경로 금지 |
+| 3 plan | judgment | Spec Kit plan + «SC 증명 수단» 표. 웹 화면은 vibe drive의 `ev.shot`을 쓰고 Unity 네이티브 화면은 Unity drive에서 실행별 SC 이름 PNG를 읽는다. |
 | 3-G | 너 | plan 관문 (`gates.plan`) — 끄면 3-T · 4 analyze 와 한 호출 |
 | 3-T–4 | judgment → 너 | 한 번의 호출로 Spec Kit tasks → analyze. tasks hook 이 drive 뼈대와 증거 phase 를 넣는다. analyze 는 읽기만 — 고칠 것이 있으면 고칠지 묻는다. judge 가 스스로 메우지 않는다 |
 | 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement 를 **phase 하나씩, 매번 새 builder 로** (증거 phase 의 drive TODO 포함). 넘길 때 맡은 phase 의 task 번호와 «마지막 phase 인지» 를 적는다. 마지막 phase 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |

@@ -92,6 +92,7 @@ function normalizeCheck(o) {
     shots: Array.isArray(o.shots) ? o.shots.filter((s) => typeof s === 'string' && s) : [],
     testName: o.testName || null,
     testReport: o.testReport || null,
+    ...(o.testRunner ? { testRunner: o.testRunner } : {}),
     todo: !!o.todo,
   };
 }
@@ -118,6 +119,18 @@ function createEvidence(outDir) {
     }
     shots.push({ id, title, file, ariaFile });
     return { file, ariaFile };
+  }
+
+  function importPng(source, id, title) {
+    const data = fs.readFileSync(source);
+    const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    if (data.length < 33 || !data.subarray(0, 8).equals(signature) || data.toString('ascii', 12, 16) !== 'IHDR') {
+      throw new Error('PNG 파일을 읽을 수 없습니다');
+    }
+    const file = `${id}.png`;
+    fs.writeFileSync(path.join(outDir, file), data);
+    shots.push({ id, title, file });
+    return { file };
   }
 
   function evidenceText(c) {
@@ -159,7 +172,7 @@ ${rows.map((r) => `    <tr class="${r.result}"><td>${escapeHtml(r.sc)}</td><td>$
     const gallery = shots.map((s) => `
   <section>
     <h3>${escapeHtml(s.id)} · ${escapeHtml(s.title)}</h3>
-    <p class="file">${escapeHtml(s.file)} · ${escapeHtml(s.ariaFile)}</p>
+    <p class="file">${escapeHtml(s.file)}${s.ariaFile ? ' · ' + escapeHtml(s.ariaFile) : ''}</p>
     <img src="${escapeHtml(s.file)}" alt="${escapeHtml(s.title)}" />
   </section>`).join('\n');
     const html = `<!DOCTYPE html>
@@ -211,7 +224,7 @@ ${gallery || '<p class="meta">캡처 없음</p>'}
     return p;
   }
 
-  return { outDir, shots, checks, check, shot, scSummary, writeGallery, writeResult };
+  return { outDir, shots, checks, check, shot, importPng, scSummary, writeGallery, writeResult };
 }
 
 module.exports = { escapeHtml, loadChromium, launchOpts, contextOpts, resolveOut, createEvidence, normalizeCheck };

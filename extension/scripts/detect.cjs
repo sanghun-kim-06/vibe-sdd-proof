@@ -7,7 +7,7 @@
 // 추정만 한다. 파일을 쓰지 않는다. 모르는 칸은 비워 두고 notes 에 이유를 적는다.
 const fs = require('fs');
 const path = require('path');
-const { findProjectRoot } = require('../lib/config.cjs');
+const { findProjectRoot, isUnityProject, resolveWorkers } = require('../lib/config.cjs');
 
 const root = findProjectRoot();
 const exists = (...p) => fs.existsSync(path.join(root, ...p));
@@ -27,6 +27,15 @@ const webDir = ['.', 'web', 'frontend', 'app', 'client'].find((d) => exists(d, '
 const pkg = webDir ? readJson(webDir, 'package.json') : null;
 const deps = pkg ? { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) } : {};
 const scripts = (pkg && pkg.scripts) || {};
+const isUnity = isUnityProject(root);
+const hostOption = process.argv.indexOf('--host');
+const savedConfig = readJson('vibe.config.json');
+const host = hostOption === -1 ? savedConfig?.models?.host : process.argv[hostOption + 1];
+if (isUnity && host === 'codex') {
+  const { enabled, mode } = resolveWorkers(root, host, savedConfig?.workers);
+  config.workers = { enabled, mode };
+}
+const app = !!(isUnity || pkg || exists('pyproject.toml') || exists('requirements.txt'));
 const rel = (d, f) => (d === '.' ? f : `${d}/${f}`);
 const inDir = (d, cmd) => (d === '.' ? cmd : `cd ${d} && ${cmd}`);
 
@@ -118,7 +127,6 @@ const hasPlaywright = !!(deps.playwright || deps['@playwright/test']);
 if (webDir && !hasPlaywright) notes.push(`화면 증명에 playwright 가 필요하다: ${inDir(webDir, 'npm i -D playwright')}`);
 if (webDir && webDir !== '.') config.playwright = { modulePaths: [webDir] };
 
-const app = !!(pkg || exists('pyproject.toml') || exists('requirements.txt'));
 if (!app) notes.push('앱이 보이지 않는다 — 빈 저장소면 /vibe-setup 이 앱 뼈대(templates/starter)를 제안한다');
 
 // 빈 칸 정리

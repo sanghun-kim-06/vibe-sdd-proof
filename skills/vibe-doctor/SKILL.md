@@ -22,7 +22,7 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 | 설정 | `vibe.config.json` 있음 · JSON 파싱됨 · `specsDir` 실재 |
 | 인덱스 | `specs/INDEX.md` 있으면 `specs/NNN-*` 폴더 수와 줄 수를 비교 — 다르면 한 줄만 알림 (고치지 않음) |
 | 모델 | `node X/tools/models.cjs --table` 이 에러 없이 나옴 |
-| 워커 | `workers.enabled` 가 `true` 일 때만: `hc --help` 가 됨 |
+| 워커 | `workers.enabled`가 `true`일 때 Claude Code는 `hc --help`를 확인한다. Codex는 `codex --version`, `hc ls --json`, Git 기준 커밋과 `worktree.enabled`를 확인한다. |
 | 라우팅 | `CLAUDE.md` 또는 `AGENTS.md` 에 vibe-feature 라우팅 줄 |
 | playwright | 서버가 설정된 경우만: 프로젝트에서 `require('playwright')` 됨 |
 | 진행 중 기능 | stateDir 의 `*.json` 마다 `bootstrap.cjs status --number <N>` (작은 수정 `<N>-<slug>.json` 은 `--tweak --slug <slug>`) → `doctor` |

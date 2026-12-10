@@ -98,6 +98,51 @@ try {
     headlessProof.status === 0 && /JUDGE PASS/.test(headlessProof.stdout) &&
     fs.existsSync(path.join(headlessOut, 'index.html')));
 
+  const unitySpecs = '003-unity';
+  const unitySpecDir = path.join(tmp, 'specs', unitySpecs);
+  fs.mkdirSync(unitySpecDir, { recursive: true });
+  fs.writeFileSync(path.join(unitySpecDir, 'spec.md'), `## Success Criteria
+
+- **SC-001**: 이동 방향이 유지된다.
+- **SC-002**: 일시 정지 화면이 보인다.
+- **SC-003**: 결과 화면이 표시된다.
+`);
+  const projectVersion = path.join(tmp, 'ProjectSettings', 'ProjectVersion.txt');
+  fs.mkdirSync(path.dirname(projectVersion), { recursive: true });
+  fs.writeFileSync(projectVersion, 'm_EditorVersion: 6000.3.18f1');
+  const unityScaffold = node('tools/drive-scaffold.cjs', ['--id', 'unity-scene', '--specs', unitySpecs]);
+  fs.unlinkSync(projectVersion);
+  const unityDrive = path.join(tmp, 'verify', 'drives', 'drive-unity-scene.cjs');
+  expect('Unity 프로젝트는 Playwright 없이 Unity drive 생성', unityScaffold.status === 0 &&
+    /collectUnityEvidence/.test(fs.readFileSync(unityDrive, 'utf8')) &&
+    !/loadChromium/.test(fs.readFileSync(unityDrive, 'utf8')));
+
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
+  function unityProof(runId, result = 'Passed', capture = png) {
+    const input = path.join(tmp, 'verify-out', runId, 'unity');
+    fs.mkdirSync(input, { recursive: true });
+    fs.writeFileSync(path.join(input, 'edit.xml'), `<test-run><test-suite>
+      <test-case fullname="Move.SC_001_Direction" result="${result}"/>
+      <test-case fullname="View.Score &amp; Summary" result="Passed"><properties><property name="Category" value="SC-003" /></properties></test-case>
+      <test-case fullname="Unrelated.SC_0010" result="Failed"/>
+    </test-suite></test-run>`);
+    if (capture) fs.writeFileSync(path.join(input, 'SC-002-pause.png'), capture);
+    fs.writeFileSync(path.join(input, 'SC-003-score.png'), png);
+    return node('tools/run-proof.cjs', ['--specs', unitySpecs, '--run-id', runId]);
+  }
+
+  const unityPass = unityProof('unity-pass');
+  const unityOut = path.join(tmp, 'verify-out', 'unity-pass', 'unity-scene');
+  const unityHtml = fs.readFileSync(path.join(unityOut, 'index.html'), 'utf8');
+  expect('Unity NUnit 테스트와 PNG를 성공 기준별 HTML에 함께 표시',
+    unityPass.status === 0 && /JUDGE PASS/.test(unityPass.stdout) &&
+    /test\+screen/.test(unityHtml) && /View.Score &amp; Summary/.test(unityHtml) &&
+    /src="SC-003-1.png"/.test(unityHtml));
+  expect('Unity에서 건너뛴 테스트와 누락된 캡처는 증명 실패',
+    unityProof('unity-missing', 'Skipped', null).status === 1);
+  expect('Unity에서 손상된 PNG는 증명 실패',
+    unityProof('unity-invalid', 'Passed', Buffer.from('bad')).status === 1);
+
   // 3. TODO 그대로 → FAIL
   writeResult([
     { sc: 'SC-001', via: 'screen', name: 'a', ok: false, todo: true, evidence: 'TODO' },

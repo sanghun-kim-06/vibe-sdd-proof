@@ -89,12 +89,16 @@ Windows 에서 빠진 것을 한 번에 설치하려면 내려받아 `check.ps1 
 1. 새 번호를 잡기 전에 중복·접점부터 — `specs/INDEX.md` · `docs/research/INDEX.md` 한 줄 목차를 읽고, 모자라면 일회용 `Explore` 1회(요약 2줄만 회수). 겹치면 worktree 를 만들기 전에 «기존 기능을 고칠까 / 새로 만들까» 를 묻는다. 조사해 둔 리서치 문서가 있으면 그 경로가 spec · plan 으로 바로 넘어간다
 2. 기능 전용 worktree · DB · 포트를 잡고
 3. Spec Kit: specify → clarify → plan → tasks → analyze → implement — 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 구현(builder)과 검증(judge)은 나눈다
-4. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
+4. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(Vitest·pytest·Unity NUnit) / `na`(spec 에 미리 표시한 것만)
 5. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
 6. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
 7. «됐다» → `specs/INDEX.md` 한 줄 갱신 · 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에) → **증명 보고서를 PR 댓글로** (쉬운 말 요약 · SC 표 · 캡처 — 폰에서도 보임. 캡처는 같은 저장소 `vibe-proof` 브랜치), «머지해» → 머지
 
 **작은 수정** — «버튼 문구만 바꿔줘» 처럼 이미 있는 기능 하나 안에서 끝나는 수정(문구 · 값 · 제한 · 스타일, 새 화면 · 데이터 없음, 파일 3개 안팎)은 짧은 길: 확인 한 번(바뀌는 SC 전/후) → 고침 → 그 기능의 SC 전부 다시 증명 → PR `fix(NNN)`. 머지된 기능이면 `fix/NNN-<이름>` 브랜치, PR 이 열려 있으면 그 브랜치에서. 하다가 범위를 벗어나면 멈추고 전체 길로 바꿀지 묻는다.
+
+## Unity 증명
+
+Unity 프로젝트에서는 NUnit 테스트 결과 XML과 게임 화면 PNG를 성공 기준으로 묶어 기존 HTML 보고서에 표시한다. 테스트 이름에 `SC_001` 또는 `[Category("SC-001")]`을 붙이고, 캡처는 `SC-001-menu.png`처럼 저장한다. 실행별 입력 폴더, 명령, PlayMode 캡처 코드는 [Unity 사용법](templates/unity/README.md)에 있다.
 
 ## 공통 검사 (린트 · 전체 테스트)
 
@@ -208,13 +212,17 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 
 ## 워커 (Herdr, 선택)
 
-기본은 꺼짐이다. [Claude Code](#claude-code) 에서 Herdr(`hc`)를 쓰면 `/vibe-setup` 이 켤지 묻는다.
+Codex의 `vibe-setup`은 Unity가 감지되면 기능별 워커를 켤지 묻고, 새 프로젝트에는 켜기를 추천한다. 다시 설정할 때는 저장된 선택이 먼저 나온다. 설정 파일에서 직접 끄려면 `vibe.config.json`의 `workers.enabled`를 `false`로 설정한다. 이후 설정을 다시 실행해도 이 값은 유지된다. 그 외 프로젝트의 기본값은 꺼짐이다. Claude Code의 `/vibe-setup` 또는 Codex의 `$vibe-sdd-proof:vibe-setup`에서 켤 수 있다. Codex 워커는 현재 터미널에서 접속 가능한 Herdr 코어(`hc ls --json`)가 필요하다. 기본 `worktree` 모드는 원본 Git 저장소와 유효한 기준 커밋, `worktree.enabled: true`가 필요하다.
+
+프로젝트 루트의 `vibe.config.json`에서 `workers`를 설정한다.
 
 ```json
-"workers": { "enabled": true, "model": "sonnet" }
+{
+  "workers": { "enabled": true }
+}
 ```
 
-켜면 원본 저장소의 대화는 지휘자가 되어, 기능마다 worktree 에 Claude Code 워커를 하나씩 띄우고 관문 · 질문만 사람에게 전한다. `model` 은 워커 본체의 모델이고, 판단 · 구현 · 실행은 «역할별 모델» 을 따른다. 절차는 `skills/vibe-feature/workers.md`.
+`worktree` 모드는 기능별 Git worktree에 같은 호스트의 워커를 열고 질문과 승인 요청을 전달한다. Codex에서 `"workers": { "enabled": true, "mode": "shared-unity" }`를 설정하면 현재 Unity 프로젝트에서 기능별 워커를 연다. Git 초기화 없이 쓰며, 읽기 전용 작업은 병행하고 파일 수정과 Unity 조작은 한 워커씩 진행한다. Claude Code 워커 모델은 `workers.model`(기본 `sonnet`), Codex 워커 모델은 `workers.codexModel`(생략하면 Codex CLI 기본값)로 지정한다. 역할별 모델은 `models`에서 설정한다. [워커 실행과 메시지 양식](skills/vibe-feature/workers.md)
 
 ## 교정을 규칙으로
 
@@ -333,7 +341,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | 수단 이상 | via 가 `screen` · `test` · `na` 가 아님 |
 | 구현 중 N/A | spec 에 `[N/A: …]` 가 없는데 na |
 | 캡처 없음 | screen 인데 `shots[]` PNG 가 결과 폴더에 없음 |
-| 테스트 못 찾음 · 실패 | test 인데 vitest/pytest JSON 리포트에 SC id 테스트가 없거나 실패 |
+| 테스트 못 찾음 · 실패 | Vitest·pytest JSON 또는 Unity NUnit XML에 해당 SC 테스트가 없거나 통과하지 않음 |
 | 미완 | TODO 가 남았거나 ok:false |
 | 화면 SC 를 test 로만 | 화면 SC 인데 screen check 0개 (`[화면 아님: 이유]` 없음) |
 
