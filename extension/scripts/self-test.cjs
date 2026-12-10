@@ -401,5 +401,16 @@ else process.exit(1);`);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+// 플러그인 훅(자동 트리거)도 같은 자리에서 본다 — CI 단계를 하나 더 두지 않는다.
+// 설치된 확장(.specify/extensions/vibe)에는 hooks/ 가 없으므로 그때는 건너뛴다.
+const hookTest = path.resolve(__dirname, '../../hooks/user-prompt-submit.test.cjs');
+if (fs.existsSync(hookTest)) {
+  const res = spawnSync(process.execPath, [hookTest], { encoding: 'utf8' });
+  expect('플러그인 훅 self-test (hooks/user-prompt-submit.cjs)', res.status === 0);
+  if (res.status !== 0) {
+    for (const line of String(res.stdout || '').split('\n')) if (line.startsWith('FAIL')) console.log(`     ${line}`);
+  }
+}
+
 console.log(failed ? `self-test FAIL ${failed}건` : 'self-test ok');
 process.exit(failed ? 1 : 0);

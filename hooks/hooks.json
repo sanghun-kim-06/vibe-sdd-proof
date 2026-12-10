@@ -1,0 +1,16 @@
+{
+  "description": "말로 하는 기능 요청이면 vibe-feature 스킬 안내를 덧붙인다 — vibe 프로젝트에서만, 확인 답과 슬래시 명령은 그대로.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/user-prompt-submit.cjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

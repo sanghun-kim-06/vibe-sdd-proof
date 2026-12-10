@@ -4,7 +4,7 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
+> 상태: 0.8 — 말로만 시켜도 알아서 잡는 자동 트리거(Claude Code `UserPromptSubmit` 훅) · vibe-feature 트리거 문구 정리. 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
@@ -73,6 +73,13 @@ Windows 에서 빠진 것을 한 번에 설치하려면 내려받아 `check.ps1 
 기술 질문마다 **«모르겠어요 — 알아서»** 를 고르면 프로젝트를 읽어 채운다 (`detect.cjs`: 서버 명령 · 테스트 리포트 · 의존성 설치 · playwright). 빈 저장소면 **앱 뼈대**(`templates/starter`: 서버 · `/healthz` · vitest · playwright)로 시작할지 묻는다.
 같이 프로젝트 **헌법(원칙)** 도 정한다 — 웹·앱 / 전시·셰이더 / CLI 성격별 예시와 쉬운 질문 4개로 1분. 건너뛰어도 되고, 비워 두면 첫 기능 때 한 번 다시 묻는다.
 막히면 `/vibe-doctor`.
+
+**말로만 시켜도 잡힙니다 (0.8).** 플러그인에 `hooks/hooks.json` 과 작은 라우터(`hooks/user-prompt-submit.cjs`)가 들어 있어, `/plugin update` 한 번이면 팀원 전원에게 적용됩니다. 프롬프트를 보낼 때마다:
+
+- 프로젝트 루트(또는 상위 git 루트)에 `vibe.config.json` 이나 `.specify/` 가 없으면 아무것도 하지 않습니다. vibe 를 안 쓰는 프로젝트는 영향이 없습니다.
+- `/vibe-setup` 같은 슬래시 명령, 빈 입력, «네» · «승인» · «1» 같은 짧은 확인 답은 그대로 통과합니다 (관문 답에 끼어들지 않습니다).
+- 그 밖의 자연어 요청에는 «이 프로젝트는 기능 요청을 `vibe-feature` 흐름으로 처리한다» 는 안내 한 단락을 덧붙입니다. 명령조가 아니라 사실 진술이라 프롬프트 인젝션 방어에 걸리지 않고, 작은 수정과 단순 질문은 그 흐름 없이 바로 하라는 말도 함께 들어 있습니다. 스킬을 부를지는 그래도 모델이 판단합니다.
+- 예외가 나도 `exit 0` 으로 조용히 넘어가고, 한 번에 100ms 안쪽입니다 (제한 10초). 끄고 싶으면 그 세션에서 `/hooks` 로 항목을 지웁니다.
 
 ## 쓰는 법
 
@@ -286,6 +293,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | 경로 | 내용 |
 |---|---|
 | `.claude-plugin/` · `.cursor-plugin/` | 플러그인 · 마켓플레이스 매니페스트 |
+| `hooks/` | Claude Code 자동 트리거 — `UserPromptSubmit` 이 말로 하는 기능 요청에 `vibe-feature` 안내를 덧붙인다 (vibe 프로젝트에서만). `hooks/user-prompt-submit.test.cjs` 는 `extension/scripts/self-test.cjs` 가 같이 돌린다 |
 | `skills/vibe-setup/` | 온보딩 |
 | `skills/vibe-doctor/` | 환경 점검 |
 | `skills/vibe-research/` | 조사 → `docs/research/` 문서 한 장 · 목차 (`INDEX.md`) |
