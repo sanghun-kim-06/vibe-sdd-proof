@@ -97,6 +97,43 @@ function normalizeCheck(o) {
   };
 }
 
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const PNG_CRC_TABLE = Uint32Array.from({ length: 256 }, (_, value) => {
+  for (let bit = 0; bit < 8; bit++) {
+    value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+  }
+  return value;
+});
+
+function hasCompletePngChunks(data) {
+  if (!data.subarray(0, 8).equals(PNG_SIGNATURE)) return false;
+  let hasHeader = false;
+  let imageBytes = 0;
+  for (let offset = 8; offset + 12 <= data.length;) {
+    const size = data.readUInt32BE(offset);
+    const chunkEnd = offset + 8 + size;
+    if (chunkEnd + 4 > data.length) return false;
+
+    let crc = 0xffffffff;
+    for (let i = offset + 4; i < chunkEnd; i++) {
+      crc = PNG_CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+    }
+    if ((~crc >>> 0) !== data.readUInt32BE(chunkEnd)) return false;
+
+    const type = data.toString('ascii', offset + 4, offset + 8);
+    if (!hasHeader) {
+      if (type !== 'IHDR' || size !== 13 || !data.readUInt32BE(offset + 8) || !data.readUInt32BE(offset + 12)) return false;
+      hasHeader = true;
+    } else if (type === 'IHDR') {
+      return false;
+    }
+    if (type === 'IDAT') imageBytes += size;
+    if (type === 'IEND') return size === 0 && imageBytes > 0 && chunkEnd + 4 === data.length;
+    offset = chunkEnd + 4;
+  }
+  return false;
+}
+
 function createEvidence(outDir) {
   const shots = [];
   const checks = [];
@@ -123,8 +160,7 @@ function createEvidence(outDir) {
 
   function importPng(source, id, title) {
     const data = fs.readFileSync(source);
-    const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-    if (data.length < 33 || !data.subarray(0, 8).equals(signature) || data.toString('ascii', 12, 16) !== 'IHDR') {
+    if (!hasCompletePngChunks(data)) {
       throw new Error('PNG 파일을 읽을 수 없습니다');
     }
     const file = `${id}.png`;

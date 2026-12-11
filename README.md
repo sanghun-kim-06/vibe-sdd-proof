@@ -212,7 +212,7 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 
 ## 워커 (Herdr, 선택)
 
-Codex의 `vibe-setup`은 Unity가 감지되면 기능별 워커를 켤지 묻고, 새 프로젝트에는 켜기를 추천한다. 다시 설정할 때는 저장된 선택이 먼저 나온다. 설정 파일에서 직접 끄려면 `vibe.config.json`의 `workers.enabled`를 `false`로 설정한다. 이후 설정을 다시 실행해도 이 값은 유지된다. 그 외 프로젝트의 기본값은 꺼짐이다. Claude Code의 `/vibe-setup` 또는 Codex의 `$vibe-sdd-proof:vibe-setup`에서 켤 수 있다. Codex 워커는 현재 터미널에서 접속 가능한 Herdr 코어(`hc ls --json`)가 필요하다. 기본 `worktree` 모드는 원본 Git 저장소와 유효한 기준 커밋, `worktree.enabled: true`가 필요하다.
+Codex의 `vibe-setup`은 Unity가 감지되면 기능별 워커를 켤지 묻고, 새 프로젝트에는 켜기를 추천한다. 다시 설정할 때는 저장된 선택이 먼저 나온다. 설정 파일에서 직접 끄려면 `vibe.config.json`의 `workers.enabled`를 `false`로 설정한다. 이후 설정을 다시 실행해도 이 값은 유지된다. `workers.enabled`를 저장하지 않은 프로젝트는 워커가 꺼진 상태로 동작한다. Claude Code의 `/vibe-setup` 또는 Codex의 `$vibe-sdd-proof:vibe-setup`에서 켤 수 있다. Codex 워커는 현재 터미널에서 접속 가능한 Herdr 코어(`hc ls --json`)가 필요하다. 기본 `worktree` 모드는 원본 Git 저장소와 유효한 기준 커밋, `worktree.enabled: true`가 필요하다.
 
 프로젝트 루트의 `vibe.config.json`에서 `workers`를 설정한다.
 

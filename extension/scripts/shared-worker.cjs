@@ -30,6 +30,26 @@ function createExclusive(file, value) {
   }
 }
 
+function isRunning(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    if (error.code === 'ESRCH') return false;
+    if (error.code === 'EPERM') return true;
+    throw error;
+  }
+}
+
+function unlinkIfPresent(file) {
+  try {
+    fs.unlinkSync(file);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 function samePath(a, b) {
   return typeof a === 'string' && (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
 }
@@ -59,17 +79,35 @@ function sharedWorker(cfg, hc = runHerdr, stateRoot = os.tmpdir()) {
   const state = path.join(stateRoot, 'vibe-sdd-proof', 'shared-workers', key);
   const projectLabel = `vibe-project=${root}`;
   const writeLock = path.join(state, 'writer.json');
-  const stateLock = path.join(state, 'update.json');
+  const legacyStateLock = path.join(state, 'update.json');
+  const stateLock = path.join(state, `update.${process.pid}.lock`);
   const jobPath = (number) => path.join(state, `${number}.json`);
   const get = (id) => hc(['get', id, '--json']);
   const listFeature = (number) => hc(['ls', '--json', '--label', projectLabel, '--label', `vibe-feature=${number}`]).terminals;
 
   function update(operation) {
     fs.mkdirSync(state, { recursive: true });
-    if (!createExclusive(stateLock, { pid: process.pid })) {
-      throw new Error('Another command is updating the shared Unity project. Retry shortly.');
+    const busy = () => new Error('Another command is updating the shared Unity project. Retry shortly.');
+    // Publish our PID before checking for other holders. Contenders can back out
+    // together, and stale cleanup only removes files named for dead owners.
+    try {
+      fs.writeFileSync(stateLock, '', { flag: 'wx' });
+    } catch (error) {
+      if (error.code === 'EEXIST') throw busy();
+      throw error;
     }
     try {
+      const legacy = read(legacyStateLock);
+      if (legacy) {
+        if (isRunning(legacy.pid)) throw busy();
+        unlinkIfPresent(legacyStateLock);
+      }
+      for (const file of fs.readdirSync(state)) {
+        const match = /^update\.(\d+)\.lock$/.exec(file);
+        if (!match || Number(match[1]) === process.pid) continue;
+        if (isRunning(Number(match[1]))) throw busy();
+        unlinkIfPresent(path.join(state, file));
+      }
       return operation();
     } finally {
       fs.unlinkSync(stateLock);
@@ -116,7 +154,14 @@ function sharedWorker(cfg, hc = runHerdr, stateRoot = os.tmpdir()) {
         '--label', projectLabel, '--label', label, '--', ...argv]);
       if (worker.parent !== parent || !samePath(worker.cwd, root)) throw new Error('Herdr returned the wrong parent or Unity project.');
       const job = { number, slug, terminal: worker.address, parent, project: root, reused: Boolean(live) };
-      fs.writeFileSync(jobPath(number), JSON.stringify(job));
+      const destination = jobPath(number);
+      const staging = `${destination}.${randomUUID()}.tmp`;
+      try {
+        fs.writeFileSync(staging, JSON.stringify(job), { flag: 'wx' });
+        fs.renameSync(staging, destination);
+      } finally {
+        unlinkIfPresent(staging);
+      }
       return job;
     });
   }

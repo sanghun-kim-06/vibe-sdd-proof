@@ -117,15 +117,20 @@ try {
     /collectUnityEvidence/.test(fs.readFileSync(unityDrive, 'utf8')) &&
     !/loadChromium/.test(fs.readFileSync(unityDrive, 'utf8')));
 
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
-  function unityProof(runId, result = 'Passed', capture = png) {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+  function unityProof(runId, result = 'Passed', capture = png, includeXml = true) {
     const input = path.join(tmp, 'verify-out', runId, 'unity');
     fs.mkdirSync(input, { recursive: true });
-    fs.writeFileSync(path.join(input, 'edit.xml'), `<test-run><test-suite>
-      <test-case fullname="Move.SC_001_Direction" result="${result}"/>
-      <test-case fullname="View.Score &amp; Summary" result="Passed"><properties><property name="Category" value="SC-003" /></properties></test-case>
+    if (includeXml) fs.writeFileSync(path.join(input, 'edit.xml'), `<test-run><test-suite>
+      <test-suite type="TestFixture"><properties><property name="Category" value="SC-001" /></properties>
+        <test-suite type="ParameterizedMethod"><properties><property name="Category" value="SC-003" /></properties>
+          <test-case fullname="View.Score &amp; Summary" result="Passed"/>
+        </test-suite>
+        <test-case fullname="Move.Direction" result="${result}"/>
+      </test-suite>
       <test-case fullname="Unrelated.SC_0010" result="Failed"/>
     </test-suite></test-run>`);
+    if (!includeXml) fs.writeFileSync(path.join(input, 'SC-001-move.png'), png);
     if (capture) fs.writeFileSync(path.join(input, 'SC-002-pause.png'), capture);
     fs.writeFileSync(path.join(input, 'SC-003-score.png'), png);
     return node('tools/run-proof.cjs', ['--specs', unitySpecs, '--run-id', runId]);
@@ -138,10 +143,19 @@ try {
     unityPass.status === 0 && /JUDGE PASS/.test(unityPass.stdout) &&
     /test\+screen/.test(unityHtml) && /View.Score &amp; Summary/.test(unityHtml) &&
     /src="SC-003-1.png"/.test(unityHtml));
-  expect('Unity에서 건너뛴 테스트와 누락된 캡처는 증명 실패',
-    unityProof('unity-missing', 'Skipped', null).status === 1);
-  expect('Unity에서 손상된 PNG는 증명 실패',
-    unityProof('unity-invalid', 'Passed', Buffer.from('bad')).status === 1);
+  expect('Unity 상위 Category에 속한 테스트가 건너뛰어지면 증명 실패',
+    unityProof('unity-skipped', 'Skipped').status === 1);
+  expect('Unity에서 필요한 캡처가 빠지면 증명 실패',
+    unityProof('unity-missing', 'Passed', null).status === 1);
+  const pngOnly = unityProof('unity-png-only', 'Passed', png, false);
+  expect('Unity 테스트 기준은 모든 PNG가 있어도 NUnit 테스트가 없으면 증명 실패',
+    pngOnly.status === 1 && /JUDGE FAIL/.test(pngOnly.stderr));
+  expect('Unity에서 IHDR 직후 잘린 PNG는 증명 실패',
+    unityProof('unity-truncated', 'Passed', png.subarray(0, 34)).status === 1);
+  const corruptPng = Buffer.from(png);
+  corruptPng[41] ^= 1;
+  expect('Unity에서 CRC가 맞지 않는 PNG는 증명 실패',
+    unityProof('unity-invalid', 'Passed', corruptPng).status === 1);
 
   // 3. TODO 그대로 → FAIL
   writeResult([

@@ -186,10 +186,10 @@ function isUnityProject(root) {
 }
 
 function resolveWorkers(root, host, saved = {}) {
-  const unityDefault = host === 'codex' && isUnityProject(root);
+  const useSharedMode = host === 'codex' && isUnityProject(root) && saved.enabled !== true;
   // Keep existing worktree opt-ins that predate the mode setting.
-  const mode = saved.mode ?? (unityDefault && saved.enabled !== true ? 'shared-unity' : 'worktree');
-  return { ...DEFAULTS.workers, enabled: unityDefault && mode === 'shared-unity', ...saved, mode };
+  const mode = saved.mode ?? (useSharedMode ? 'shared-unity' : 'worktree');
+  return { ...DEFAULTS.workers, ...saved, mode };
 }
 
 function loadConfig(start) {

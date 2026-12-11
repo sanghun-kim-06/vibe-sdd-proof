@@ -20,15 +20,32 @@ function readNUnit(file) {
   if (!/^\s*(?:<\?xml[^?]*\?>\s*)?<test-run\b[^>]*>[\s\S]*<\/test-run>\s*$/.test(xml)) {
     throw new Error('완전한 NUnit 3 test-run XML이 아닙니다');
   }
-  const cases = /<test-case\b((?:[^<>"']|"[^"]*"|'[^']*')*?)\s*(?:\/>|>([\s\S]*?)<\/test-case>)/g;
-  return Array.from(xml.matchAll(cases), ([, tag, body = '']) => {
-    const { fullname, name, result } = attributes(tag);
-    const properties = body.match(/^\s*<properties>([\s\S]*?)<\/properties>/)?.[1] || '';
-    const categories = Array.from(properties.matchAll(/<property\b((?:[^<>"']|"[^"]*"|'[^']*')*)\/>/g), ([, property]) => attributes(property))
-      .filter((property) => property.name === 'Category')
-      .map((property) => property.value);
-    return { label: fullname || name || '(이름 없음)', status: result || 'Unknown', categories };
-  });
+  const tags = /<(\/?)([\w:-]+)((?:[^<>"']|"[^"]*"|'[^']*')*)>/g;
+  const stack = [];
+  const cases = [];
+  for (const [, closing, type, tag] of xml.matchAll(tags)) {
+    if (closing) {
+      stack.pop();
+      continue;
+    }
+
+    const frame = { type, categories: [] };
+    if (type === 'test-case') {
+      const { fullname, name, result } = attributes(tag);
+      const suites = stack.filter((parent) => parent.type === 'test-suite');
+      cases.push({ label: fullname || name || '(이름 없음)', status: result || 'Unknown',
+        categorySources: [...suites, frame] });
+    } else if (type === 'property' && stack.at(-1)?.type === 'properties') {
+      const owner = stack.at(-2);
+      if (owner?.type === 'test-suite' || owner?.type === 'test-case') {
+        const { name, value } = attributes(tag);
+        if (name === 'Category' && value) owner.categories.push(value);
+      }
+    }
+    if (!tag.endsWith('/')) stack.push(frame);
+  }
+  return cases.map(({ label, status, categorySources }) =>
+    ({ label, status, categories: categorySources.flatMap((source) => source.categories) }));
 }
 
 function nunitForSc(tests, id) {

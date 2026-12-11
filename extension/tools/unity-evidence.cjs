@@ -42,7 +42,7 @@ function collectUnityEvidence({ featureId, specs, title }, cfg = loadConfig()) {
     const matches = nunitForSc(tests, sc.id);
     const pattern = new RegExp(`^${sc.id}(?:[-_.][a-z0-9._-]+)?\\.png$`, 'i');
     const images = files.filter((name) => pattern.test(name));
-    if (matches.length || (via === 'test' && !images.length)) {
+    if (matches.length || via === 'test') {
       ev.check({ sc: sc.id, via: 'test', name: sc.body, testRunner: 'nunit',
         ok: !errors.length && matches.length > 0 && matches.every((test) => test.status === 'Passed'),
         evidence: matches.length ? matches.map((test) => `${test.label} [${test.status}]`).join(' / ') : 'NUnit 테스트 없음' });

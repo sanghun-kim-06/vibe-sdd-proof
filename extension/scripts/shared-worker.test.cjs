@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { spawnSync } = require('node:child_process');
 const { sharedWorker } = require('./shared-worker.cjs');
 
 test('two Codex features share one Unity root and take turns writing', (t) => {
@@ -44,7 +45,30 @@ test('two Codex features share one Unity root and take turns writing', (t) => {
 
   const worker = sharedWorker(cfg, hc, temp);
   const movement = worker.launch('t1', 'box-movement');
+  const states = path.join(temp, 'vibe-sdd-proof', 'shared-workers');
+  const state = path.join(states, fs.readdirSync(states)[0]);
+  const legacyUpdate = path.join(state, 'update.json');
+  const exited = spawnSync(process.execPath, ['-e', '']);
+  assert.equal(exited.status, 0);
+  assert.throws(() => process.kill(exited.pid, 0), { code: 'ESRCH' });
+
+  fs.writeFileSync(legacyUpdate, JSON.stringify({ pid: process.pid }));
+  assert.throws(() => worker.launch('t1', 'box-controller'), /Retry shortly/);
+  assert.equal(fs.existsSync(legacyUpdate), true);
+  fs.writeFileSync(legacyUpdate, JSON.stringify({ pid: exited.pid }));
   const controller = worker.launch('t1', 'box-controller');
+  assert.equal(fs.existsSync(legacyUpdate), false);
+  fs.writeFileSync(legacyUpdate, JSON.stringify({ pid: exited.pid }));
+  const staleUpdate = path.join(state, `update.${exited.pid}.lock`);
+  fs.writeFileSync(staleUpdate, '');
+  const liveUpdate = path.join(state, `update.${process.pid}.lock`);
+  fs.writeFileSync(liveUpdate, '');
+  assert.throws(() => worker.acquire(movement.number, movement.terminal), /Retry shortly/);
+  assert.equal(fs.existsSync(liveUpdate), true);
+  fs.unlinkSync(liveUpdate);
+  assert.equal(worker.acquire(movement.number, movement.terminal).acquired, true);
+  assert.equal(fs.existsSync(legacyUpdate), false);
+  assert.equal(fs.existsSync(staleUpdate), false);
   assert.equal(movement.number, '002');
   assert.equal(controller.number, '003');
   assert.notEqual(movement.terminal, controller.terminal);
@@ -66,7 +90,7 @@ test('two Codex features share one Unity root and take turns writing', (t) => {
   assert.throws(() => sharedWorker({ ...cfg, workers: { enabled: true, mode: 'worktree' } }, hc), /shared-unity/);
 });
 
-test('fresh Codex Unity projects default to shared workers and retain a saved opt-out', (t) => {
+test('Codex Unity workers require opt-in and retain saved choices', (t) => {
   const { loadConfig } = require('../lib/config.cjs');
   const { execFileSync } = require('node:child_process');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-unity-default-test-'));
@@ -83,11 +107,20 @@ test('fresh Codex Unity projects default to shared workers and retain a saved op
   const save = (config) => fs.writeFileSync(path.join(root, 'vibe.config.json'), JSON.stringify(config));
   const codex = { models: { host: 'codex' } };
   const shared = { enabled: true, mode: 'shared-unity' };
-  assert.deepEqual(detect('--host', 'codex'), shared);
+  const disabled = { enabled: false, mode: 'shared-unity' };
+  assert.deepEqual(detect('--host', 'codex'), disabled);
+  assert.equal(loadConfig(root).workers.enabled, false);
   assert.equal(detect('--host', 'claude-code'), undefined);
   save(codex);
-  assert.deepEqual(detect(), shared);
+  assert.deepEqual(detect(), disabled);
   assert.equal(loadConfig(root).workers.mode, 'shared-unity');
+  assert.equal(loadConfig(root).workers.enabled, false);
+  save({ ...codex, workers: { mode: 'shared-unity' } });
+  assert.deepEqual(detect(), disabled);
+  assert.equal(loadConfig(root).workers.enabled, false);
+
+  save({ ...codex, workers: shared });
+  assert.deepEqual(detect(), shared);
   assert.equal(loadConfig(root).workers.enabled, true);
 
   save({ ...codex, workers: { enabled: false } });
