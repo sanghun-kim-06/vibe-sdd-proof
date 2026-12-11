@@ -94,16 +94,20 @@ if (cfg.proof.env === 'server') {
   }
 }
 
-let prepFailed = false;
+// 하나라도 실패(0 아닌 종료 · 시간 초과)하면 판정은 FAIL. 나머지 단계는 계속 돌려 보고서는 남긴다.
+const prepFailures = [];
 for (const c of cfg.proof.prepare || []) {
   const command = fill(c, vars);
   console.log(`$ ${command}`);
   const sec = cfg.proof.timeoutSec || 900;
   const r = runTimedSync(command, { timeoutSec: sec, cwd: cfg.root, env: prepEnv });
-  if (r.timedOut) {
-    prepFailed = true;
-    console.error(`준비 명령 시간 초과 (${sec}초, proof.timeoutSec) — 멈춤 · 잠금 대기일 수 있다: ${command}`);
-  } else if (r.status !== 0) console.error(`준비 명령 실패 (exit ${r.status}) — 계속하지만 판정에서 걸린다: ${command}`);
+  let failure = null;
+  if (r.timedOut) failure = `준비 명령 시간 초과 (${sec}초, proof.timeoutSec) — 멈춤 · 잠금 대기일 수 있다: ${command}`;
+  else if (r.status !== 0) failure = `준비 명령 실패 (exit ${r.status}): ${command}`;
+  if (failure) {
+    prepFailures.push(failure);
+    console.error(`${failure} — 계속하지만 판정은 FAIL`);
+  }
 }
 
 // 공통 검사 (린트 · 전체 테스트 · 빌드 — 개발자가 관리하는 명령). 새 실패만 막는다.
@@ -115,7 +119,7 @@ if (!process.argv.includes('--no-checks')) {
 }
 
 const base = arg('base') || process.env.BASE || baseFromState();
-let allOk = (!checks || checks.ok) && !prepFailed;
+let allOk = (!checks || checks.ok) && !prepFailures.length;
 
 for (const f of found) {
   console.log(`\n== ${f.featureId} · ${f.drive}`);
@@ -133,6 +137,8 @@ for (const f of found) {
     continue;
   }
   fs.writeFileSync(path.join(outDir, 'seal.json'), JSON.stringify(seal, null, 2));
+  // publish-report 가 댓글에 준비 실패를 적는다
+  fs.writeFileSync(path.join(outDir, 'prepare.json'), JSON.stringify({ ok: !prepFailures.length, failures: prepFailures }, null, 2));
   // 공통 검사 결과를 보고서 옆에 · 보고서 맨 위에
   if (checks) {
     fs.writeFileSync(path.join(outDir, 'checks.json'), JSON.stringify(checks, null, 2));
@@ -148,12 +154,16 @@ for (const f of found) {
 
   const j = judge({ specs, resultPath, cfg });
   console.log(`SC ${j.specSc.length}건 · N/A ${j.naCount}건`);
-  if (j.ok) {
+  const checkFailures = checks && !checks.ok
+    ? checks.results.filter((x) => x.status === 'new').map((x) => `공통 검사 새 실패: ${x.name} (exit ${x.exit})`)
+    : [];
+  const failures = [...prepFailures, ...checkFailures, ...(j.ok ? [] : j.failures)];
+  if (j.ok && !prepFailures.length && !checkFailures.length) {
     console.log('JUDGE PASS');
   } else {
     allOk = false;
     console.error('JUDGE FAIL');
-    j.failures.forEach((x) => console.error(`  - ${x}`));
+    failures.forEach((x) => console.error(`  - ${x}`));
   }
   console.log(`보고서: ${path.join(outDir, 'index.html')}`);
 }

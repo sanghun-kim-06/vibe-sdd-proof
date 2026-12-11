@@ -421,6 +421,42 @@ else process.exit(1);`);
     }
   }
 
+// 준비 명령 실패 → 판정 FAIL (run-proof 를 끝까지, 브라우저 없이)
+{
+  const t3 = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-prepare-'));
+  try {
+    const n3 = (script, args) => spawnSync(process.execPath, [path.join(PLUGIN, script), ...args], { cwd: t3, env: { ...process.env, VIBE_PROJECT_ROOT: t3 }, encoding: 'utf8' });
+    const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(t3, rel)), { recursive: true }); fs.writeFileSync(path.join(t3, rel), text); };
+    put('specs/002-prep/spec.md', '# prep\n\n## Success Criteria\n\n- **SC-001**: 운영팀이 주 1회 검토한다. [N/A: 운영 정책]\n\n## Assumptions\n');
+    put('verify/features/prep.md', '<!-- vibe-auto-proof\nspecs: 002-prep\ndrive: verify/drives/drive-prep.cjs\n-->\n');
+    put('verify/drives/drive-prep.cjs', `const fs=require('fs'),path=require('path');
+const d=path.join(process.env.VIBE_PROJECT_ROOT,'verify-out',process.env.RUN_ID,'prep');fs.mkdirSync(d,{recursive:true});
+fs.writeFileSync(path.join(d,'result.json'),JSON.stringify({ok:true,checks:[{sc:'SC-001',via:'na',name:'n',ok:true}]}));`);
+    const proof = (runId, prepare) => {
+      put('vibe.config.json', JSON.stringify({ proof: { prepare } }));
+      return n3('tools/run-proof.cjs', ['--specs', '002-prep', '--run-id', runId]);
+    };
+    const good = proof('ok', ['node -e "process.exit(0)"']);
+    expect('준비 명령 성공 → JUDGE PASS', good.status === 0 && /JUDGE PASS/.test(good.stdout));
+    const bad = proof('bad', ['node -e "process.exit(1)"', 'node -e "process.exit(0)"']);
+    expect('깨기: 준비 명령 실패 → JUDGE FAIL (PASS 줄 없음) · exit 1', bad.status === 1 && /JUDGE FAIL/.test(bad.stderr) && !/JUDGE PASS/.test(bad.stdout));
+    expect('깨기: 실패한 준비 명령을 FAIL 이유로 보여 준다', /JUDGE FAIL\r?\n  - 준비 명령 실패 \(exit 1\): node -e "process\.exit\(1\)"/.test(bad.stderr));
+    put('vibe.config.json', JSON.stringify({ checks: [{ name: 'lint', run: 'node -e "process.exit(3)"' }] }));
+    const chk = n3('tools/run-proof.cjs', ['--specs', '002-prep', '--run-id', 'chk']);
+    expect('깨기: 공통 검사 새 실패 → JUDGE FAIL (PASS 줄 없음) · exit 1', chk.status === 1 && /JUDGE FAIL/.test(chk.stderr) && !/JUDGE PASS/.test(chk.stdout));
+    expect('깨기: 실패한 공통 검사를 FAIL 이유로 보여 준다', /JUDGE FAIL\r?\n  - 공통 검사 새 실패: lint \(exit 3\)/.test(chk.stderr));
+    put('vibe.config.json', JSON.stringify({ checks: [{ name: 'lint', run: 'node -e "process.exit(0)"' }] }));
+    const chkOk = n3('tools/run-proof.cjs', ['--specs', '002-prep', '--run-id', 'chkok']);
+    expect('공통 검사 통과 → JUDGE PASS', chkOk.status === 0 && /JUDGE PASS/.test(chkOk.stdout));
+    const comment = n3('tools/publish-report.cjs', ['--specs', '002-prep', '--run', 'bad', '--dry-run']);
+    expect('깨기: 준비 명령이 실패한 증명의 댓글은 ❌ 와 이유', /### ❌ 증명 보고서/.test(comment.stdout) && /준비 명령 실패 \(exit 1\)/.test(comment.stdout) && !/0개가 아직 되지 않았습니다/.test(comment.stdout));
+    const okComment = n3('tools/publish-report.cjs', ['--specs', '002-prep', '--run', 'ok', '--dry-run']);
+    expect('준비 명령이 성공한 증명의 댓글은 ✅', /### ✅ 증명 보고서/.test(okComment.stdout));
+  } finally {
+    fs.rmSync(t3, { recursive: true, force: true });
+  }
+}
+
 // 새로 생긴 말 (spec 관문) — 용어집과 대조 · 한 줄 더하기
 {
   const { termsInSpec, checkTerms, addTerm } = require(path.join(PLUGIN, 'tools/terms.cjs'));
