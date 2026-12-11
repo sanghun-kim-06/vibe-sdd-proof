@@ -69,7 +69,7 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 ## 4-1. 앱이 없을 때 (빈 저장소)
 
 `Assets`, `Packages`, `ProjectSettings`가 들어 있는 Unity 프로젝트는 기존 앱으로 처리하고 4-2로 넘어간다. 그 외에는 `detect.cjs --json`의 `app`이 `false`일 때 묻는다: «아직 앱이 없어요. 기본 웹 앱 뼈대로 시작할까요?»
-- **뼈대로 시작 (추천)** → `P/templates/starter/` 를 프로젝트 루트로 복사 (이미 있는 파일은 덮어쓰지 않음) → `npm install` → `npx vitest run` 통과 확인 → 이 뼈대에 맞는 설정(`starter/vibe.config.json`)을 그대로 쓴다. 5 를 건너뛴다.
+- **뼈대로 시작 (추천)** → `P/templates/starter/` 를 프로젝트 루트로 복사 (이미 있는 파일은 덮어쓰지 않음) → `npm install` → `npx vitest run` 통과 확인 → 이 뼈대에 맞는 설정(`starter/vibe.config.json`)에 앞 절에서 정한 워커 설정을 합친다. 5 를 건너뛴다.
   - 뼈대: `server.js`(env PORT · `/healthz` · `public/` 정적 파일) · vitest · playwright · 기본 테스트 1개. 프레임워크 없음 — 기능을 만들며 필요하면 plan 에서 정한다.
 - **이미 쓸 기술이 정해져 있어요** → 무엇인지 한 줄 받아 헌법 · 첫 plan 에 넘기고 5 로.
 
@@ -87,7 +87,7 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 질문마다 «모르겠어요 — 알아서 (추천)» 를 첫 선택지로 (값은 detect.cjs).
 
-- **Unity:** 프로젝트가 실제로 쓰는 경우에만 웹 서버, 브라우저, DB를 설정한다. 기존 Unity 테스트 실행 명령은 4-2의 공통 검사에 연결할 수 있다. 현재 성공 기준별 판정기는 Vitest·pytest JSON을 읽는다. NUnit XML과 네이티브 게임 화면을 성공 기준별 보고서에 넣으려면 별도 연동이 필요하다. 어떤 증명까지 가능한지 설정 결과에 알린다.
+- **Unity:** `ProjectSettings/ProjectVersion.txt`가 있는 프로젝트는 기본으로 NUnit XML과 게임 화면 PNG 수집용 drive를 만든다. 기존 Unity 테스트 실행 명령을 `proof.prepare`에 연결할 때는 결과를 실행별 증거 폴더에 저장한다. Unity WebGL의 브라우저 증명 경로를 쓰고 싶으면 `unity.enabled: false`로 설정한다. 입력과 예시는 배포본 `templates/unity/README.md`를 참고한다.
 - 웹 화면이 있는 앱인가? 없으면 서버 · playwright 단계 건너뜀 (SC 는 test 로만 증명).
 - `server.start` — 포트는 `{port}` 또는 env `PORT` 로 받게. 예: `npm run dev -- --port {port}`
 - `server.healthz` · `server.portBase` · `server.forbiddenPorts` (이미 쓰는 포트)

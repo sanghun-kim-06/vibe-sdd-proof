@@ -23,6 +23,9 @@ jobs:
       - name: 판정기 self-test
         run: node extension/scripts/self-test.cjs
 
+      - name: Shared Unity worker tests
+        run: node --test extension/scripts/shared-worker.test.cjs
+
       - name: JSON 파싱
         run: |
           git ls-files '*.json' | while read -r f; do

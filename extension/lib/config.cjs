@@ -18,6 +18,10 @@ const DEFAULTS = {
     vitest: 'verify-out/sc-vitest.json',
     pytest: 'verify-out/sc-pytest.json',
   },
+  unity: {
+    enabled: null,
+    evidenceDir: '{evidenceDir}/{runId}/unity',
+  },
   playwright: {
     modulePaths: [],
     channel: '',
@@ -31,10 +35,11 @@ const DEFAULTS = {
     base: 'origin/main',
     setup: '',
   },
-  // Herdr 워커 — 기능마다 worktree 에 Claude Code 를 하나씩 띄운다 (skills/vibe-feature/workers.md).
-  //   model: 워커 본체(지휘 · 요약) 모델. 단계별 모델은 아래 models.
+  // Herdr 워커 (skills/vibe-feature/workers.md).
+  // model은 Claude Code 워커 모델, codexModel은 Codex 워커 모델(생략하면 CLI 기본값).
   workers: {
     enabled: false,
+    mode: 'worktree',
     model: 'sonnet',
   },
   server: {
@@ -175,6 +180,18 @@ function findProjectRoot(start = process.cwd()) {
   return gitRoot(start) || path.resolve(start);
 }
 
+function isUnityProject(root) {
+  return ['Assets', 'Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt']
+    .every((file) => fs.existsSync(path.join(root, file)));
+}
+
+function resolveWorkers(root, host, saved = {}) {
+  const useSharedMode = host === 'codex' && isUnityProject(root) && saved.enabled !== true;
+  // Keep existing worktree opt-ins that predate the mode setting.
+  const mode = saved.mode ?? (useSharedMode ? 'shared-unity' : 'worktree');
+  return { ...DEFAULTS.workers, ...saved, mode };
+}
+
 function loadConfig(start) {
   const root = findProjectRoot(start);
   const file = path.join(root, 'vibe.config.json');
@@ -183,6 +200,7 @@ function loadConfig(start) {
     user = JSON.parse(fs.readFileSync(file, 'utf8'));
   }
   const cfg = merge(DEFAULTS, user);
+  cfg.workers = resolveWorkers(root, cfg.models.host, user.workers);
   cfg.root = root;
   cfg.configFile = fs.existsSync(file) ? file : null;
   // 기능 worktree 안에서 불려도 원본 저장소를 가리킨다 (worktree 경로 · 상태 폴더 기준)
@@ -198,4 +216,4 @@ function fill(template, vars) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 }
 
-module.exports = { DEFAULTS, BUDGETS, ROLES, HOSTS, PLUGIN_ROOT, loadConfig, findProjectRoot, fill, resolveModels };
+module.exports = { DEFAULTS, BUDGETS, ROLES, HOSTS, PLUGIN_ROOT, loadConfig, findProjectRoot, isUnityProject, fill, resolveModels, resolveWorkers };

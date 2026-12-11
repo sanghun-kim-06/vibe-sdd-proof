@@ -49,6 +49,22 @@
 - 기존 Git 저장소에서 유효한 기본 브랜치를 찾아 `worktree.base`에 설정한다. 원격 기본 브랜치가 없으면 확인한 로컬 기본 브랜치를 사용한다. 기존에 지정한 유효한 값은 유지한다. Git 저장소나 첫 커밋이 없으면 로컬 설정을 계속하고, 새 설정에는 `worktree.enabled: false`를 기본값으로 쓴다. 나중에 저장소와 기준 커밋을 준비하면 worktree를 켤 수 있다.
 - 로컬 설치 중 GitHub 저장소를 만들거나 로그인할 필요는 없다. 사용자가 원격 연결이나 PR을 요청했을 때 `gh`, 로그인, 원격 저장소를 확인한다.
 
+## 4-0. 워커 (Herdr)
+
+- Codex 설정에서는 `node "P/extension/scripts/detect.cjs" --json --host codex`를 사용한다. Unity로 감지되면 첫 설정과 재설정 모두 호스트 질문 도구로 아래 질문을 한 번 묻는다. 질문 도구가 없으면 채팅으로 묻고 답을 기다린다.
+
+  **열어둔 Unity 프로젝트에서 기능마다 별도 Codex 워커를 실행할까요?**
+
+  - **켜기 — 열린 Unity에서 기능별 워커**: `workers.enabled: true`, `workers.mode: "shared-unity"`를 저장한다. 각 기능에 별도 워커를 열고 같은 Unity 프로젝트에서 한 워커씩 수정한다.
+  - **끄기 — 현재 대화에서 작업**: `workers.enabled: false`를 저장한다. 기존 모드는 보존한다. 처음 설정이라 저장된 모드가 없으면 `"shared-unity"`를 저장해 나중에 사용 여부만 바꿀 수 있게 한다.
+  - 기존에 `worktree` 모드가 켜져 있으면 **현재 설정 유지 — 기능마다 별도 worktree**를 함께 보여 준다. 선택하면 저장된 설정을 유지한다.
+
+  저장된 선택이 없으면 «켜기»를 첫 번째 추천 선택지로 둔다. 저장된 선택이 있으면 해당 선택지를 첫 번째에 놓고 «현재 설정»이라고 표시한다. 사용자가 질문을 건너뛰면 저장된 값을 유지한다. 저장된 선택이 없으면 워커는 꺼진 상태로 둔다. 사용 여부와 모드만 갱신한다.
+
+- 공유 Unity 모드는 Git이나 worktree 없이 설정할 수 있다. 켜기를 선택하면 `codex --version`과 `hc ls --json`으로 실행 환경을 확인한다. Herdr를 사용할 수 없어도 사용자가 선택한 설정은 저장하고, 워커를 당장 시작할 수 없는 이유를 알린다.
+- Unity 이외 프로젝트는 기본값이 꺼져 있다. 워커를 쓰려면 유효한 기준 커밋과 `worktree.enabled: true`가 필요하다. «기능마다 별도 worktree»를 선택하면 `workers.enabled: true`, `workers.mode: "worktree"`를 저장한다.
+- `workers.codexModel`을 생략하면 Codex CLI 기본 모델을 쓴다. 모델을 바꿀 때만 Codex에서 쓸 모델 ID를 받아 적고, `workers.model`의 Claude Code 모델은 유지한다.
+
 ## 5-1. 모델
 
 기본값은 세 역할 모두 `inherit` 이다. 기존 설정의 호스트를 변경한다면 역할 모델과 `available` 도 Codex 기준으로 갱신한다. 사용자가 현재 세션에서 지정 가능한 모델 ID를 확인해 줬을 때만 `models.available` 과 해당 역할에 넣는다. 아래 예산 프리셋은 건너뛰고 (d)에서 설정을 확인한다.

@@ -55,7 +55,7 @@ node (Join-Path $dist 'install/codex.cjs') $target
 
 ## 3. Unity 프로젝트 설정
 
-기존 Unity 프로젝트 구조를 유지한다. 웹 서버, 브라우저, 데이터베이스를 사용하는 프로젝트라면 해당 항목을 설정하고, 사용하지 않으면 비워 둔다. 기존 Unity 테스트 명령은 vibe의 공통 검사에 연결할 수 있다. 현재 성공 기준별 판정기는 Vitest 또는 pytest JSON을 읽는다. Unity의 NUnit XML 결과와 네이티브 게임 화면을 성공 기준별 보고서에 넣으려면 별도 연동이 필요하므로, 실제로 검증할 수 있는 범위를 정확히 안내한다.
+기존 Unity 프로젝트 구조를 유지한다. `ProjectSettings/ProjectVersion.txt`가 있는 프로젝트에서는 기본으로 NUnit XML과 네이티브 게임 화면 PNG를 성공 기준별 보고서에 연결한다. `P/templates/unity/README.md`를 보고 프로젝트의 기존 EditMode·PlayMode 테스트와 캡처 경로를 확인한다. Unity 네이티브 증명에 서버나 브라우저는 필요하지 않다.
 
 ## 4. 설치 확인
 
