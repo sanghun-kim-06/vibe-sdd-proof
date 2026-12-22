@@ -120,7 +120,7 @@ worktree 끼리 DB 를 나누려면:
 
 - `proof.prepare` · `checks` 명령에 `{db}` `{port}` `{NNN}` 을 쓸 수 있다 (bootstrap 상태에서 채움).
 - `"proof": { "env": "server" }` 면 prepare · checks 가 `server.env`(치환된 `DATABASE_URL` 등) · `PORT` 를 물려받는다. 기본은 끔.
-- `proof.timeoutSec`(기본 900초)를 넘은 prepare 는 자식 프로세스까지 끝내고 실패로 친다.
+- `proof.prepare` 명령이 0 이 아닌 코드로 끝나거나 `proof.timeoutSec`(기본 900초)를 넘으면(자식 프로세스까지 끝낸다) 판정은 `JUDGE FAIL` 이다. 실패해도 괜찮은 명령은 prepare 에 넣지 않는다.
 
 검사를 끄거나 약하게 만드는 변경(설정 파일 · `eslint-disable` · `@ts-ignore` · `noqa` · `.skip` · `.only`)은 출시 전 검사가 막고 «개발자 리뷰 필요» 로 PR 에 표시한다. 교정으로 생긴 규칙도 같은 표시로 개발자 리뷰를 거친다.
 

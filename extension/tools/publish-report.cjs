@@ -137,7 +137,10 @@ const mark = { ok: '✅', fail: '❌', na: '➖' };
 const via = { screen: '화면', test: '테스트', na: '면제' };
 const checksFile0 = path.join(outDir, 'checks.json');
 const checksRes = fs.existsSync(checksFile0) ? JSON.parse(fs.readFileSync(checksFile0, 'utf8')) : null;
-const okAll = result.ok && !count('fail') && (!checksRes || checksRes.ok);
+const prepFile = path.join(outDir, 'prepare.json');
+const prepRes = fs.existsSync(prepFile) ? JSON.parse(fs.readFileSync(prepFile, 'utf8')) : null;
+const prepFailures = (prepRes && prepRes.failures) || [];
+const okAll = result.ok && !count('fail') && (!checksRes || checksRes.ok) && !prepFailures.length;
 const esc = (s) => String(s || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 const lines = [];
@@ -145,7 +148,13 @@ lines.push(`<!-- vibe-proof:${specs}${markHead ? ` head=${markHead}` : ''} -->`)
 lines.push(`### ${okAll ? '✅' : '❌'} 증명 보고서 — ${specs}`);
 lines.push('');
 const ofN = `요구한 ${sc.length}개 중`;
-lines.push(okAll
+if (prepFailures.length) {
+  lines.push('준비 명령이 실패해 이 증명은 통과하지 못했습니다.');
+  lines.push('');
+  for (const f of prepFailures) lines.push(`- ${f}`);
+  lines.push('');
+}
+lines.push(okAll || (prepFailures.length && !count('fail'))
   ? `${ofN} ${count('ok')}개가 확인됐습니다.${count('na') ? ` ${count('na')}개는 증명할 대상이 없어 건너뛰었습니다.` : ''} 화면 캡처는 ${shots.length}장입니다.`
   : `${ofN} ${count('fail')}개가 아직 되지 않았습니다. ${count('ok')}개는 확인됐고, 화면 캡처는 ${shots.length}장입니다.`);
 lines.push('');
