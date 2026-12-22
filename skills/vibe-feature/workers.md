@@ -1,6 +1,6 @@
 # 워커 (Herdr)
 
-`workers.enabled`는 `node X/tools/workers.cjs`의 출력으로 확인한다. 공유 `vibe.config.json`에 개인 설정 `vibe.config.local.json`을 덮은 값이다. 이 도구가 없는 옛 확장이면 `vibe.config.json`을 직접 읽는다.
+`workers.enabled`는 `node X/tools/workers.cjs`의 출력으로 확인한다. 공유 `vibe.config.json`에 개인 설정 `vibe.config.local.json`을 덮은 값이다. 이 도구가 없는 옛 확장이면 `SKILL.md`의 «그때만 읽는 파일» 안내를 따른다.
 
 `workers.enabled`가 `true`인 Claude Code 또는 Codex 세션의 원본 Git 저장소에서 사용한다. Codex의 공유 Unity 모드는 Git 없이 현재 Unity 프로젝트에서 시작할 수 있다. `git rev-parse --path-format=absolute --git-dir --git-common-dir`의 두 경로가 다르면 linked worktree다. linked worktree에서는 다시 위임하지 않고, 워커로 받은 요청이면 전달받은 지점부터 기능 흐름을 이어 간다.
 

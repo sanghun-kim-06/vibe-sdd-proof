@@ -16,7 +16,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
 - **호스트 파일.** 시작할 때 지금 호스트의 파일 하나만 읽는다 — Codex는 `hosts/codex.md`, Claude Code · Cursor는 `hosts/claude-code-cursor.md`. 역할 호출 방법 · Spec Kit 스킬 위치 · 프로젝트 지침 파일이 여기 있다.
-- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled`(`node X/tools/workers.cjs` 로 확인)가 `true`인 원본 Git 저장소의 Claude Code·Codex 또는 공유 Unity 모드의 Codex → `workers.md`.
+- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled`(`node X/tools/workers.cjs` 로 확인)가 `true`인 원본 Git 저장소의 Claude Code·Codex 또는 공유 Unity 모드의 Codex → `workers.md`. `X/tools/workers.cjs` 가 없으면 프로젝트에 설치된 확장이 0.9 보다 옛 버전이라 개인 설정을 읽지 못한다. 이때 원본 저장소의 프로젝트 루트에 `vibe.config.local.json` 이 있으면, 개인 설정이 적용되지 않으니 `vibe-setup` 을 다시 돌려 확장을 올려야 한다고 사용자에게 먼저 알린다. 없으면 `vibe.config.json` 의 값을 쓴다.
 - **자동 트리거.** Claude Code 플러그인에는 `hooks/hooks.json` 과 `hooks/user-prompt-submit.cjs` 가 들어 있다. 프로젝트에 `vibe.config.json` 이나 `.specify/` 가 있으면, 말로 하는 요청마다 «이 프로젝트는 기능 요청을 이 스킬의 흐름으로 처리한다» 는 안내 한 단락이 프롬프트에 붙는다(`/` 명령 · 짧은 확인 답은 그대로 통과). 이 스킬을 부를지는 그래도 네가 판단한다.
 
 ## 진행 규칙

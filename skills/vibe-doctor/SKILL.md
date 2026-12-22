@@ -20,7 +20,7 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 | 교정 표 | `CLAUDE.md` 또는 `AGENTS.md` 에 `## 규칙 ↔ 막는 곳` |
 | pstack | 있으면 correct 를 pstack 으로 (없어도 ok) |
 | 설정 | `vibe.config.json` 있음 · JSON 파싱됨 · `specsDir` 실재 |
-| 개인 설정 | `vibe.config.local.json` 이 있으면 `node X/tools/workers.cjs` 가 에러 없이 나오고 `localFile` 이 그 파일인지, `git check-ignore vibe.config.local.json` 이 통과하는지. 없으면 ok |
+| 개인 설정 | `vibe.config.local.json` 이 있으면 `node X/tools/workers.cjs` 가 에러 없이 나오고 `localFile` 이 그 파일인지, `git check-ignore vibe.config.local.json` 이 통과하는지. `workers.cjs` 가 없으면 옛 확장이라 이 파일이 무시된다 → `vibe-setup` 다시. 개인 파일이 없으면 ok |
 | 인덱스 | `specs/INDEX.md` 있으면 `specs/NNN-*` 폴더 수와 줄 수를 비교 — 다르면 한 줄만 알림 (고치지 않음) |
 | 모델 | `node X/tools/models.cjs --table` 이 에러 없이 나옴 |
 | 워커 | `node X/tools/workers.cjs`의 `enabled`가 `true`일 때 Claude Code는 `hc --help`를 확인한다. Codex는 `codex --version`과 `hc ls --json`을 확인한다. Codex의 `worktree` 모드에서는 `worktree.enabled`와 `worktree.base`가 가리키는 Git 기준 커밋도 확인한다. |
