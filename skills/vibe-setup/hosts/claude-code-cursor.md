@@ -36,6 +36,8 @@ Claude Code와 Cursor에서는 플러그인 루트(`P`)와 각 호스트의 스�
 
 ## 4-0. 워커 (Herdr 를 쓸 때만)
 
+아래 `workers` 값은 `vibe.config.local.json` 에 적는다.
+
 - Claude Code 이고 `hc --help` 가 될 때만 묻는다. 아니면 조용히 건너뛴다.
 - 질문: «기능마다 별도 터미널에서 Claude Code 를 하나씩 띄워 동시에 진행할까요?»
   - `아니요 — 이 대화에서 (추천)` → `workers.enabled: false` (기본)
