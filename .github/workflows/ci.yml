@@ -29,6 +29,9 @@ jobs:
       - name: 개인 설정 테스트
         run: node --test extension/scripts/local-config.test.cjs
 
+      - name: 앱 worktree 테스트
+        run: node --test extension/scripts/launch-here.test.cjs
+
       - name: JSON 파싱
         run: |
           git ls-files '*.json' | while read -r f; do
