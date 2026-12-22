@@ -9,11 +9,14 @@
 //   3. 검사를 약하게 만드는 변경 — 린트 · 타입 · 테스트 · CI 설정 파일을 바꿨거나, 검사를 끄는 줄(eslint-disable ·
 //      @ts-ignore · noqa · .skip · .only …)을 더했다. 개발자가 관리하는 영역이라 «개발자 확인 필요».
 //      확인을 받았으면 --allow-check-changes 로 통과시키고, PR 본문에 그대로 적는다.
+//   4. 채점 기준이 바뀌었다 — 검사 설정 · 승인된 스펙 · 기존 테스트의 기대값 (lib/lock.cjs).
+//      --allow-check-changes 로는 지나가지 못한다. tools/lock.cjs approve 로 항목마다 승인한다.
 // 아직 커밋 안 한 변경도 본다 (커밋 직전에 돌려도 된다).
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { loadConfig } = require('../lib/config.cjs');
+const { checkLock, describe } = require('../lib/lock.cjs');
 
 const VIBE_PATHS = [/^\.specify\/extensions\//, /^\.specify\/extensions\.yml$/, /^\.(?:claude|agents)\/skills\/speckit-vibe-/, /^\.cursor\/(?:skills|commands)\/speckit[.-]vibe/];
 
@@ -115,7 +118,17 @@ function shipCheck({ base, fetch = true, allowCheckChanges = false, cfg = loadCo
   if (checkChanges.length && !allowCheckChanges) {
     failures.push(`검사를 약하게 만들 수 있는 변경 ${checkChanges.length}건 — 개발자 확인 필요. 확인받으면 --allow-check-changes 로 다시, PR 본문 «검사 설정 변경» 에 그대로 적는다:\n      · ${checkChanges.join('\n      · ')}`);
   }
-  return { ok: failures.length === 0, failures, vibeTouched, checkChanges };
+
+  let lock = { items: [], notes: [] };
+  try {
+    lock = checkLock({ cfg, fallbackBase: base });
+    const open = lock.items.filter((x) => !x.approved);
+    if (open.length) failures.push(`채점 기준이 바뀌었다 ${open.length}건 — 되돌리거나, 사용자에게 전후를 보이고 승인받는다 (tools/lock.cjs approve)\n${open.map((x) => `    ${describe(x)}`).join('\n')}`);
+  } catch (e) {
+    failures.push(`채점 기준을 확인하지 못했다: ${e.message}`);
+  }
+  const lockApproved = lock.items.filter((x) => x.approved);
+  return { ok: failures.length === 0, failures, vibeTouched, checkChanges, lockApproved, lockNotes: lock.notes };
 }
 
 if (require.main === module) {
@@ -126,6 +139,8 @@ if (require.main === module) {
   if (process.argv.includes('--json')) console.log(JSON.stringify(r, null, 2));
   if (r.ok) {
     console.log(`SHIP OK — ${base} 와 충돌 없음 · vibe 확장 파일 안 건드림${r.checkChanges.length ? ` · 검사 설정 변경 ${r.checkChanges.length}건(확인됨 — PR 본문에 적을 것)` : ' · 검사 약화 없음'}`);
+    if (r.lockApproved.length) console.log(`승인된 채점 기준 변경 ${r.lockApproved.length}건 — PR 본문에 «개발자 확인 필요» 로 적을 것\n${r.lockApproved.map((x) => `    ${describe(x)}\n      이유: ${x.approved.reason}`).join('\n')}`);
+    r.lockNotes.forEach((n) => console.log(`참고: ${n}`));
     process.exit(0);
   }
   console.error('SHIP FAIL');

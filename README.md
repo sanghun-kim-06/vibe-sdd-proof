@@ -4,7 +4,7 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.10 — Herdr 없이 기능마다 새 세션. 0.9 — 개인 설정 `vibe.config.local.json`. 0.8 — 말로만 시켜도 알아서 잡는 자동 트리거(Claude Code `UserPromptSubmit` 훅) · vibe-feature 트리거 문구 정리. 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
+> 상태: 0.11 — 검증 장치 잠그기 · Gitea 에 PR 올리기. 0.10 — Herdr 없이 기능마다 새 세션. 0.9 — 개인 설정 `vibe.config.local.json`. 0.8 — 말로만 시켜도 알아서 잡는 자동 트리거(Claude Code `UserPromptSubmit` 훅) · vibe-feature 트리거 문구 정리. 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
@@ -123,6 +123,32 @@ worktree 끼리 DB 를 나누려면:
 - `proof.prepare` 명령이 0 이 아닌 코드로 끝나거나 `proof.timeoutSec`(기본 900초)를 넘으면(자식 프로세스까지 끝낸다) 판정은 `JUDGE FAIL` 이다. 실패해도 괜찮은 명령은 prepare 에 넣지 않는다.
 
 검사를 끄거나 약하게 만드는 변경(설정 파일 · `eslint-disable` · `@ts-ignore` · `noqa` · `.skip` · `.only`)은 출시 전 검사가 막고 «개발자 리뷰 필요» 로 PR 에 표시한다. 교정으로 생긴 규칙도 같은 표시로 개발자 리뷰를 거친다.
+
+## 검증 장치 잠그기 (0.11)
+
+구현하는 AI 가 채점 기준을 바꿔 통과하는 것을 막는다. 증명 전(`run-proof`)과 출시 전(`ship-check`)에 기준 브랜치 · 승인 기록과 비교한다.
+
+| 바뀐 것 | 증명 때 | 출시 때 |
+|---|---|---|
+| `vibe.config.json` (`workers` · `models` · `glossary` · `researchDir` 은 자유) | FAIL | FAIL |
+| 이 기능의 승인된 SC · FR | FAIL | FAIL |
+| 다른 기능의 SC · FR, 기존 테스트의 기대값, 기존 테스트 파일 삭제 | 표시 | FAIL |
+| `lock.paths` 에 적은 파일 (검사 명령이 부르는 스크립트 등, `/` 로 끝나면 폴더) | FAIL | FAIL |
+
+사용자가 승인하면 `specs/<NNN>/approval.json` 에 항목마다 남고 PR 에 «개발자 확인 필요» 로 드러난다. 같은 파일이 또 바뀌면 다시 묻는다. 지금 상태는 `node .specify/extensions/vibe/tools/lock.cjs check` 로 본다.
+
+**못 막는 것.** 처음부터 허술한 새 테스트, 여러 줄로 쓴 기대값 표(바뀐 줄 수만 표시), AI 가 묻지 않고 부른 `approve`, vibe 를 쓰지 않고 올린 변경. git 저장소가 아니면 비교하지 않고 그렇다고 알린다. 머지 자체를 막으려면 저장소의 브랜치 보호가 필요하다.
+
+**올릴 때.** 0.10 이하에서 진행 중이던 새 기능은 승인 기록이 없어 증명이 한 번 멈춘다. 스펙을 다시 보이고 승인을 받으면 이어 간다.
+
+## Gitea 에서 쓰기 (0.11)
+
+`origin` 이 Gitea 주소면 PR 만들기, 증명 보고서 댓글, 봉인 확인, CI 읽기, 머지를 Gitea 에 한다. 설정할 것은 없고, 서버에 물어 스스로 고른다. GitHub 저장소는 전처럼 `gh` 를 쓴다.
+
+- 로그인은 `git push` 할 때 git 에 저장된 것을 쓴다. 2단계 인증을 쓰는 계정은 비밀번호 대신 액세스 토큰으로 로그인해 둔다. 확인은 `node .specify/extensions/vibe/tools/gh.cjs auth status`.
+- `origin` 은 http(s) 주소여야 한다. SSH 주소는 웹 주소와 로그인을 알 수 없어 대부분 되지 않는다.
+- 머지는 확인한 커밋이 그대로일 때만 한다. 승인 수 같은 저장소 규칙을 건너뛰는 옵션은 없다.
+- Gitea 1.27.3 에서 확인했다. GitLab 등 다른 서버는 지원하지 않는다.
 
 ## 봉인 (낡은 증명 막기)
 

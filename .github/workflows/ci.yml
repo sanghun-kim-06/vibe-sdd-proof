@@ -35,6 +35,12 @@ jobs:
       - name: CI 결과 읽기 테스트
         run: node --test extension/scripts/ci-status.test.cjs
 
+      - name: 검증 장치 잠그기 테스트
+        run: node --test extension/scripts/lock.test.cjs
+
+      - name: Gitea 연결 테스트
+        run: node --test extension/scripts/gitea.test.cjs
+
       - name: JSON 파싱
         run: |
           git ls-files '*.json' | while read -r f; do

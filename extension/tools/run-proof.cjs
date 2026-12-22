@@ -14,6 +14,7 @@ const { resolveAutoProof } = require('./resolve-auto-proof.cjs');
 const { judge } = require('./judge-sc-evidence.cjs');
 const { runChecks, summaryLine } = require('./run-checks.cjs');
 const { runTimedSync } = require('../lib/run-timed.cjs');
+const { checkLock, describe } = require('../lib/lock.cjs');
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -67,6 +68,26 @@ const seal = {
   runId,
   at: new Date().toISOString(),
 };
+
+// 채점 기준이 바뀌었으면 서버 · 검사를 돌리기 전에 멈춘다. 기존 테스트 · 다른 기능의 스펙은 표시만 (출시 때 막는다)
+let lock;
+try {
+  lock = checkLock({ cfg, specs });
+} catch (e) {
+  console.error(`JUDGE FAIL\n  - 채점 기준을 확인하지 못했다: ${e.message}`);
+  process.exit(1);
+}
+if (lock.skipped) console.log(`채점 기준 확인: ${lock.skipped}`);
+const lockOpen = lock.items.filter((x) => !x.approved);
+const lockHard = lockOpen.filter((x) => x.hard);
+if (lockHard.length) {
+  console.error('JUDGE FAIL');
+  lockHard.forEach((x) => console.error(`  - 채점 기준이 바뀌었다: ${describe(x)}`));
+  console.error('되돌리거나, 사용자에게 전후를 보이고 승인받는다. 구현 담당은 스스로 승인하지 않고 blocked 로 돌려준다.');
+  process.exit(1);
+}
+lockOpen.forEach((x) => console.log(`⚠ 출시 전에 승인 필요: ${describe(x)}`));
+lock.notes.forEach((n) => console.log(`참고: ${n}`));
 
 // 준비: 서버를 새 코드로 → 설정된 준비 명령(테스트 리포트 등)을 순서대로
 if (cfg.proof.restartServer && state && !arg('base') && !process.env.BASE) {
@@ -137,6 +158,16 @@ for (const f of found) {
     continue;
   }
   fs.writeFileSync(path.join(outDir, 'seal.json'), JSON.stringify(seal, null, 2));
+  if (lock.items.length || lock.notes.length) {
+    fs.writeFileSync(path.join(outDir, 'lock.json'), JSON.stringify({ items: lock.items, notes: lock.notes }, null, 2));
+    const page = path.join(outDir, 'index.html');
+    if (fs.existsSync(page)) {
+      const safe = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const rows = lock.items.map((x) => `<p>${x.approved ? '승인됨' : '⚠ 승인 필요'}</p><pre>${safe(describe(x))}</pre>`).join('\n');
+      const block = `<h2>채점 기준 변경</h2>\n${rows}\n${lock.notes.map((n) => `<p class="meta">${safe(n)}</p>`).join('\n')}\n<h2>Success Criteria</h2>`;
+      fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('<h2>Success Criteria</h2>', () => block));
+    }
+  }
   // publish-report 가 댓글에 준비 실패를 적는다
   fs.writeFileSync(path.join(outDir, 'prepare.json'), JSON.stringify({ ok: !prepFailures.length, failures: prepFailures }, null, 2));
   // 공통 검사 결과를 보고서 옆에 · 보고서 맨 위에

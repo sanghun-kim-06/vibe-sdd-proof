@@ -1,0 +1,162 @@
+// Gitea 연결부 — 가짜 Gitea 서버로 확인한다 (바깥 네트워크 · 저장된 로그인을 쓰지 않는다).
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const { spawn, spawnSync } = require('child_process');
+const { parseRemote } = require('../lib/gh.cjs');
+
+const TOOL = path.join(__dirname, '..', 'tools', 'gh.cjs');
+const CI = path.join(__dirname, '..', 'tools', 'ci-status.cjs');
+const PASS = 'secret-pass-1234';
+
+async function setup(t, routes = {}, { login = true, version } = {}) {
+  const calls = [];
+  const server = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (d) => { raw += d; });
+    req.on('end', () => {
+      const url = req.url.replace(/^\/api\/v1/, '');
+      const body = raw ? JSON.parse(raw) : undefined;
+      calls.push({ method: req.method, url, body, auth: req.headers.authorization });
+      const send = (status, json) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(json === undefined ? '' : JSON.stringify(json)); };
+      if (url === '/version') return version ? send(...version) : send(403, { message: 'Only signed in user is allowed to call APIs.' });
+      const key = `${req.method} ${url.split('?')[0]}`;
+      const hit = routes[key];
+      if (!hit) return send(404, { message: `없는 길 ${key}` });
+      return send(...(typeof hit === 'function' ? hit({ body, page: Number(new URL(req.url, 'http://x').searchParams.get('page') || 1) }) : [200, hit]));
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-gitea-'));
+  t.after(() => { server.closeAllConnections(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const host = `127.0.0.1:${server.address().port}`;
+  const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+  git('init', '-q', '-b', 'feat/x');
+  git('remote', 'add', 'origin', `http://${login ? `me:${PASS}@` : ''}${host}/team/app.git`);
+  fs.writeFileSync(path.join(dir, 'vibe.config.json'), '{}');
+  fs.writeFileSync(path.join(dir, 'body.md'), '본문\n');
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(dir, 'none'), GIT_CONFIG_NOSYSTEM: '1' };
+  delete env.VIBE_GH_JS;
+  delete env.VIBE_PROJECT_ROOT;
+  const run = (args, tool = TOOL) => new Promise((resolve) => {
+    const p = spawn(process.execPath, [tool, ...args], { cwd: dir, env });
+    let out = '';
+    let err = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('close', (status) => {
+      assert.ok(!`${out}${err}`.includes(PASS), '비밀번호가 출력됐다');
+      resolve({ status, out: out.trim(), err: err.trim() });
+    });
+  });
+  return { base: `http://${host}`, calls, run, git };
+}
+
+const pr = (over = {}) => ({ number: 7, state: 'open', merged: false, mergeable: true, title: 't', body: 'b', head: { ref: 'feat/x', sha: 'abc1234', repo: { full_name: 'team/app' } }, ...over });
+const LIST = 'GET /repos/team/app/pulls';
+const ONE = 'GET /repos/team/app/pulls/7';
+const paged = (all) => ({ page }) => [200, all.slice((page - 1) * 50, page * 50)];
+
+test('원격 주소 읽기', () => {
+  const pick = (u) => { const r = parseRemote(u); return r && [r.http, r.base, r.repo]; };
+  assert.deepStrictEqual(pick('http://a:b@10.0.0.2:3000/team/app.git'), [true, 'http://10.0.0.2:3000', 'team/app']);
+  assert.deepStrictEqual(pick('https://git.example.com/gitea/team/app'), [true, 'https://git.example.com/gitea', 'team/app']);
+  assert.deepStrictEqual(pick('git@git.example.com:team/app.git'), [false, 'https://git.example.com', 'team/app']);
+  assert.deepStrictEqual(pick('ssh://git@git.example.com:2222/team/app.git'), [false, 'https://git.example.com', 'team/app']);
+  assert.strictEqual(parseRemote('C:/repos/app.git'), null);
+  assert.strictEqual(parseRemote('../app.git'), null);
+  assert.strictEqual(parseRemote(''), null);
+});
+
+test('PR 을 만들고 주소를 준다', async (t) => {
+  const s = await setup(t, { 'POST /repos/team/app/pulls': () => [201, pr()] });
+  const r = await s.run(['pr', 'create', '--base', 'origin/main', '--head', 'feat/x', '--title', '제목 "하나"', '--body-file', 'body.md']);
+  assert.deepStrictEqual([r.status, r.out], [0, `${s.base}/team/app/pulls/7`], r.err);
+  const c = s.calls.at(-1);
+  assert.deepStrictEqual(c.body, { base: 'main', head: 'feat/x', title: '제목 "하나"', body: '본문\n' });
+  assert.strictEqual(c.auth, `Basic ${Buffer.from(`me:${PASS}`).toString('base64')}`);
+});
+
+test('지금 브랜치의 PR 을 찾는다 — 포크의 같은 이름과 둘째 쪽까지', async (t) => {
+  const others = Array.from({ length: 50 }, (_, i) => pr({ number: 100 + i, head: { ref: 'feat/x', sha: 'f', repo: { full_name: 'fork/app' } } }));
+  const s = await setup(t, { [LIST]: paged([...others, pr()]), 'GET /repos/team/app/issues/7/comments': [{ body: '하나', id: 1 }] });
+  const r = await s.run(['pr', 'view', '--json', 'url,state,headRefOid,comments,mergeable']);
+  assert.deepStrictEqual(JSON.parse(r.out), { url: `${s.base}/team/app/pulls/7`, state: 'OPEN', headRefOid: 'abc1234', comments: [{ body: '하나' }], mergeable: 'MERGEABLE' });
+});
+
+test('열린 PR 이 없으면 실패', async (t) => {
+  const s = await setup(t, { [LIST]: paged([]) });
+  const r = await s.run(['pr', 'view']);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.err, /no pull requests found/);
+});
+
+test('충돌 검사가 끝날 때까지 기다린다', async (t) => {
+  let n = 0;
+  const s = await setup(t, { [ONE]: () => [200, pr({ mergeable: (n += 1) > 2 })] });
+  assert.strictEqual(JSON.parse((await s.run(['pr', 'view', '7', '--json', 'mergeable'])).out).mergeable, 'MERGEABLE');
+});
+
+test('머지는 보고 있던 커밋을 함께 보내고, 규칙에 막히면 실패한다', async (t) => {
+  let blocked = false;
+  const s = await setup(t, { [ONE]: pr(), 'POST /repos/team/app/pulls/7/merge': () => (blocked ? [405, { message: 'Does not have enough approvals' }] : [200]) });
+  const ok = await s.run(['pr', 'merge', '7', '--squash']);
+  assert.strictEqual(ok.status, 0, ok.err);
+  assert.deepStrictEqual(s.calls.at(-1).body, { do: 'squash', head_commit_id: 'abc1234', delete_branch_after_merge: false });
+  blocked = true;
+  const no = await s.run(['pr', 'merge', '7']);
+  assert.strictEqual(no.status, 1);
+  assert.match(no.err, /enough approvals/);
+});
+
+test('라벨은 있을 때만 붙인다', async (t) => {
+  const s = await setup(t, { [ONE]: pr(), 'GET /repos/team/app/labels': paged([{ id: 3, name: 'needs-dev-review' }]), 'POST /repos/team/app/issues/7/labels': [] });
+  assert.strictEqual((await s.run(['pr', 'edit', '7', '--add-label', 'needs-dev-review'])).status, 0);
+  assert.deepStrictEqual(s.calls.at(-1).body, { labels: [3] });
+  assert.match((await s.run(['pr', 'edit', '7', '--add-label', '없는 것'])).err, /not found/);
+});
+
+test('모르는 명령과 옵션은 오류', async (t) => {
+  const s = await setup(t);
+  for (const args of [['pr', 'merge', '7', '--admin'], ['pr', 'close', '7'], ['api', 'user']]) {
+    const r = await s.run(args);
+    assert.strictEqual(r.status, 1);
+    assert.match(r.err, /지원하지 않는다/);
+  }
+  assert.ok(s.calls.every((c) => c.url === '/version'));
+});
+
+test('로그인이 없거나 거절되면 통과로 보고하지 않는다', async (t) => {
+  const none = await setup(t, {}, { login: false });
+  const a = await none.run(['auth', 'status']);
+  assert.strictEqual(a.status, 1);
+  assert.match(a.err, /로그인이 git 에 저장돼 있지 않다/);
+  const bad = await setup(t, { 'GET /user': () => [401, { message: 'invalid username, password or token' }] });
+  const b = await bad.run(['auth', 'status']);
+  assert.strictEqual(b.status, 1);
+  assert.match(b.err, /거절됐다/);
+});
+
+test('CI 결과: 통과 · 실패 · 진행 중 · 없음 · 읽지 못함', async (t) => {
+  let list = [];
+  let broken = false;
+  const s = await setup(t, {
+    [LIST]: paged([pr()]),
+    'GET /repos/team/app/commits/abc1234/status': ({ page }) => (broken ? [500, { message: 'x' }] : [200, { total_count: list.length, statuses: page === 1 ? list : [] }]),
+  });
+  const ci = async (...states) => {
+    list = states.map((status, i) => ({ context: `job-${i}`, status, target_url: '/team/app/actions/runs/1' }));
+    return s.run(['--wait', '0', '--interval', '0'], CI);
+  };
+  assert.strictEqual((await ci('success', 'skipped')).status, 0);
+  const fail = await ci('success', 'failure');
+  assert.strictEqual(fail.status, 1);
+  assert.match(fail.out, new RegExp(`job-1: ${s.base}/team/app/actions`));
+  assert.strictEqual((await ci('pending')).status, 4);
+  assert.strictEqual((await ci()).status, 3);
+  broken = true;
+  assert.strictEqual((await ci()).status, 2);
+});

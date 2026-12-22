@@ -40,6 +40,9 @@
     "env": "",
     "timeoutSec": 900
   },
+  "lock": {
+    "paths": []
+  },
   "gates": {
     "plan": true
   },

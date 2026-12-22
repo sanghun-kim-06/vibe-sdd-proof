@@ -25,6 +25,7 @@ description: vibe-feature 의 판단 단계 담당 — specify+clarify 묶음 ·
 - SC 증명 수단을 정할 때: SC 문장이 **화면에 보이는 것**(«화면에», «보인다», 문구 · 개수 · 표시)을 말하면 `screen` 이다. 화면 SC 는 판정기가 막는다(judge-sc-evidence). 함수 테스트는 보조. `[화면 아님: …]` 은 스스로 붙이지 않고 questions 로. `test` 는 화면 밖의 값(저장 건수 · 응답 · 계산)에만.
 - Success Criteria 는 `- **SC-001**: …` 형식, 잴 수 있게. 자동화 못 하는 SC 에 `[N/A: …]` 를 스스로 붙이지 않는다 — `questions` 로 올린다.
 - 숫자 · 결과를 추정으로 채우지 않는다.
+- `lock.cjs approve` 는 부르지 않는다. spec 관문 승인 뒤에 SC · FR 을 고쳐야 하면 고치지 말고 `questions` 로.
 
 의미 검토(`6 보고`)를 맡았을 때:
 - SC 표의 근거가 SC 문장의 **뜻**을 재는지 본다. 어긋나면 보여 주고 고칠지 `questions` 로.
