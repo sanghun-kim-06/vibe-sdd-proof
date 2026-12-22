@@ -2,7 +2,8 @@
 // 기능 번호별 격리 환경: worktree · DB · 전용 포트 · 서버.
 //
 //   node scripts/bootstrap.cjs next                  (다음 기능 번호 NNN)
-//   node scripts/bootstrap.cjs launch  --number 10 --slug my-feature [--no-worktree]
+//   node scripts/bootstrap.cjs launch  --number 10 --slug my-feature [--no-worktree | --here]
+//     --here: 앱이 이미 만든 worktree 안에서 부를 때. 새로 만들지 않고 이 폴더에 기능 브랜치를 만든다.
 //   node scripts/bootstrap.cjs restart --number 10   (코드 바뀐 뒤 서버만 다시)
 //   node scripts/bootstrap.cjs status  --number 10
 //   node scripts/bootstrap.cjs doctor  --number 10
@@ -99,7 +100,35 @@ async function findPort(start) {
   throw new Error(`자유 포트 없음 (시작 ${start})`);
 }
 
+/** 지금 있는 linked worktree 를 기능 폴더로 쓴다 (Claude 데스크톱 · Codex 앱이 만든 것) */
+function useCurrentWorktree(vars) {
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: cfg.root, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} 실패: ${r.stderr || r.error}`);
+    return r.stdout.trim();
+  };
+  const [gitDir, commonDir] = git('rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir').split(/\r?\n/);
+  if (path.resolve(gitDir) === path.resolve(commonDir)) throw new Error('--here 는 worktree 안에서만 쓴다 — 여기는 원본 폴더다. --here 없이 다시');
+  const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+  for (const f of fs.existsSync(cfg.stateDir) ? fs.readdirSync(cfg.stateDir).filter((x) => x.endsWith('.json')) : []) {
+    const s = JSON.parse(fs.readFileSync(path.join(cfg.stateDir, f), 'utf8'));
+    if (s.worktree && same(s.worktree, cfg.root)) throw new Error(`이 폴더는 기능 ${f.replace('.json', '')} 이 쓰고 있다 — 새 세션에서 다시`);
+  }
+  if (git('status', '--porcelain')) throw new Error(`이 worktree 에 커밋 안 한 변경이 있다: ${cfg.root}`);
+  const { base } = cfg.worktree;
+  spawnSync('git', ['fetch', base.split('/')[0]], { cwd: cfg.root, stdio: 'inherit' });
+  const extra = git('rev-list', '--count', `${base}..HEAD`);
+  if (extra !== '0') throw new Error(`이 worktree 에 ${base} 에 없는 커밋이 ${extra}개 있다 — ${base} 에서 시작한 새 세션에서 다시`);
+  const branch = fill(TWEAK ? cfg.worktree.tweakBranch : cfg.worktree.branch, vars);
+  git('switch', '--no-track', '-c', branch, base);
+  console.log(`지금 worktree 사용: ${cfg.root} (${branch})`);
+  carryResearch(cfg.root);
+  if (cfg.worktree.setup) sh(fill(cfg.worktree.setup, { ...vars, worktree: cfg.root }), cfg.root, process.env);
+  return cfg.root;
+}
+
 function ensureWorktree(vars) {
+  if (rest.includes('--here')) return useCurrentWorktree(vars);
   if (!cfg.worktree.enabled || rest.includes('--no-worktree')) return cfg.root;
   const wt = path.resolve(cfg.mainRoot, fill(cfg.worktree.root, vars) + (TWEAK ? `-${vars.slug}` : ''));
   if (fs.existsSync(wt)) {

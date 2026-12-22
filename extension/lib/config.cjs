@@ -36,7 +36,8 @@ const DEFAULTS = {
     base: 'origin/main',
     setup: '',
   },
-  // Herdr 워커 (skills/vibe-feature/workers.md).
+  // 기능마다 따로 진행하기.
+  // mode: worktree · shared-unity 는 Herdr 워커 (skills/vibe-feature/workers.md), session 은 앱의 새 세션 (session.md).
   // model은 Claude Code 워커 모델, codexModel은 Codex 워커 모델(생략하면 CLI 기본값).
   workers: {
     enabled: false,

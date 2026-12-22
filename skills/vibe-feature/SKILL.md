@@ -16,7 +16,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
 - **호스트 파일.** 시작할 때 지금 호스트의 파일 하나만 읽는다 — Codex는 `hosts/codex.md`, Claude Code · Cursor는 `hosts/claude-code-cursor.md`. 역할 호출 방법 · Spec Kit 스킬 위치 · 프로젝트 지침 파일이 여기 있다.
-- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled`(`node X/tools/workers.cjs` 로 확인)가 `true`인 원본 Git 저장소의 Claude Code·Codex 또는 공유 Unity 모드의 Codex → `workers.md`. `X/tools/workers.cjs` 가 없으면 프로젝트에 설치된 확장이 0.9 보다 옛 버전이라 개인 설정을 읽지 못한다. 이때 원본 저장소의 프로젝트 루트에 `vibe.config.local.json` 이 있으면, 개인 설정이 적용되지 않으니 `vibe-setup` 을 다시 돌려 확장을 올려야 한다고 사용자에게 먼저 알린다. 없으면 `vibe.config.json` 의 값을 쓴다.
+- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled`(`node X/tools/workers.cjs` 로 확인)가 `true`인 원본 Git 저장소의 Claude Code·Codex 또는 공유 Unity 모드의 Codex → `workers.md` (`workers.mode` 가 `session` 이면 → `session.md`). `X/tools/workers.cjs` 가 없으면 프로젝트에 설치된 확장이 0.9 보다 옛 버전이라 개인 설정을 읽지 못한다. 이때 원본 저장소의 프로젝트 루트에 `vibe.config.local.json` 이 있으면, 개인 설정이 적용되지 않으니 `vibe-setup` 을 다시 돌려 확장을 올려야 한다고 사용자에게 먼저 알린다. 없으면 `vibe.config.json` 의 값을 쓴다.
 - **자동 트리거.** Claude Code 플러그인에는 `hooks/hooks.json` 과 `hooks/user-prompt-submit.cjs` 가 들어 있다. 프로젝트에 `vibe.config.json` 이나 `.specify/` 가 있으면, 말로 하는 요청마다 «이 프로젝트는 기능 요청을 이 스킬의 흐름으로 처리한다» 는 안내 한 단락이 프롬프트에 붙는다(`/` 명령 · 짧은 확인 답은 그대로 통과). 이 스킬을 부를지는 그래도 네가 판단한다.
 
 ## 진행 규칙
@@ -59,6 +59,8 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 ## Herdr 워커로 기능 넘기기 (선택)
 
 전체 기능 흐름에서 0-0을 마친 뒤, 위 조건에 맞으면 `workers.md`에 따라 0 준비와 워커 시작을 맡는다. 워커가 요청을 받으면 이 대화에서는 관문과 결과를 중계한다. worktree 모드는 해당 기능의 폴더에서 이어 가고, 공유 Unity 모드는 현재 프로젝트를 그대로 사용한다. 워커는 전달받은 준비 상태에서 시작한다. 작은 수정은 아래 절을 따른다.
+
+`workers.mode`가 `session`이면 Herdr를 쓰지 않는다. `session.md`에 따라 새 세션을 열어 넘긴다.
 
 ## 작은 수정 (tweak)
 
@@ -170,7 +172,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 순서 | 역할 | 할 일 |
 |---|---|---|
 | 0-0 사전 확인 | 너 (+ Explore 1회) | 새 번호를 잡기 전에 `specs/INDEX.md` + `docs/research/INDEX.md` → 모자라면 일회용 `Explore` 1회. 겹치면 만들기 전에 «기존 기능을 고칠까 / 새로 만들까», 닿는 리서치 문서는 경로로 judge 에 넘긴다 (위 «0-0 사전 확인») |
-| 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` → `worktree` · `base`. 이후 작업은 worktree 에서. 원격 base 에 아직 없는 리서치(커밋 · 푸시 안 함)는 bootstrap 이 새 worktree 로 옮긴다 — 출력에 «리서치 n건 … 옮김» 이 있으면 사용자에게 한 줄: «방금 리서치는 이 기능 PR 에 같이 들어가요». judge 에 넘기는 리서치 경로는 **worktree 안** 경로로 |
+| 0 준비 | run | `node X/scripts/bootstrap.cjs next` → NNN. `bootstrap.cjs launch --number NNN --slug <slug>` (앱이 만든 worktree 에서 시작한 세션이면 `--here` 를 붙인다, `session.md` «새 세션의 0 준비») → `worktree` · `base`. 이후 작업은 worktree 에서. 원격 base 에 아직 없는 리서치(커밋 · 푸시 안 함)는 bootstrap 이 새 worktree 로 옮긴다 — 출력에 «리서치 n건 … 옮김» 이 있으면 사용자에게 한 줄: «방금 리서치는 이 기능 PR 에 같이 들어가요». judge 에 넘기는 리서치 경로는 **worktree 안** 경로로 |
 | 0-G 헌법 | 너 → judgment | 헌법이 비어 있으면 한 번 묻는다. `P/skills/vibe-setup/constitution.md` «기능 흐름에서» 그대로 |
 | 1–2 | judgment → 너 | 한 번의 호출로 Spec Kit specify → clarify. 번호 NNN · 짧은 이름 slug (`--number NNN --short-name <slug>`, 브랜치는 이미 있음 — 호스트 파일 «1–2 specify» 가 있으면 따른다). hook 이 SC 형식 확인. 모호성 질문은 네가 묻고 답을 붙여 이어 간다 |
 | 2-G | 너 | spec 관문 — judge 가 준 «새로 생긴 말» 도 함께 (아래 «새로 생긴 말 확인») |
