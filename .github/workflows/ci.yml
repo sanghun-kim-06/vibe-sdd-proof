@@ -32,6 +32,9 @@ jobs:
       - name: 앱 worktree 테스트
         run: node --test extension/scripts/launch-here.test.cjs
 
+      - name: CI 결과 읽기 테스트
+        run: node --test extension/scripts/ci-status.test.cjs
+
       - name: JSON 파싱
         run: |
           git ls-files '*.json' | while read -r f; do

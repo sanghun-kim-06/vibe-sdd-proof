@@ -3,10 +3,10 @@
 //
 //   node tools/ci-status.cjs [--pr <번호|브랜치>] [--wait <초, 기본 900>] [--interval <초, 기본 20>]
 //
-// exit 0 = 모두 통과 · 1 = 실패 있음 · 3 = 이 PR 에 CI 가 없음 · 4 = 기다리다 시간 초과
+// exit 0 = 모두 통과 · 1 = 실패 있음 · 2 = CI 를 읽지 못함 (통과가 아니다) · 3 = 이 PR 에 CI 가 없음 · 4 = 기다리다 시간 초과
 // CI 와 브랜치 보호(필수 체크)는 개발자가 GitHub 에서 관리한다. 이 도구는 읽기만 한다.
-const { spawnSync } = require('child_process');
 const { loadConfig } = require('../lib/config.cjs');
+const { ghSpawn } = require('../lib/gh.cjs');
 
 function arg(name, d) {
   const i = process.argv.indexOf(`--${name}`);
@@ -19,14 +19,17 @@ const waitSec = Number(arg('wait', 900));
 const interval = Number(arg('interval', 20)) * 1000;
 
 function read() {
-  const r = spawnSync('gh', ['pr', 'checks', ...(pr ? [pr] : []), '--json', 'name,state,bucket,link,workflow'], { cwd: cfg.root, encoding: 'utf8' });
+  const r = ghSpawn(['pr', 'checks', ...(pr ? [pr] : []), '--json', 'name,state,bucket,link,workflow'], { cwd: cfg.root });
   const text = `${r.stdout || ''}${r.stderr || ''}`;
   if (/no checks reported/i.test(text)) return { none: true, list: [] };
+  // 검사 목록을 실제로 받았을 때만 결과로 본다. gh 없음 · 로그인 안 됨 · GitHub 아닌 원격은 stdout 이 비어 온다.
+  // 종료 코드로 가르지 않는다 — gh 는 목록을 주면서도 실패 · 대기 중인 검사 때문에 0 이 아닐 수 있다.
   try {
-    return { none: false, list: JSON.parse(r.stdout || '[]') };
-  } catch {
-    return { error: text.trim().split('\n').slice(-2).join(' ') };
-  }
+    const list = JSON.parse(r.stdout);
+    if (Array.isArray(list) && list.length) return { none: false, list };
+  } catch {}
+  if (r.error) return { error: r.error.code === 'ENOENT' ? 'gh 를 찾을 수 없다' : r.error.message };
+  return { error: text.trim().split('\n').slice(-2).join(' ') || `gh 가 검사 목록을 주지 않았다 (exit ${r.status})` };
 }
 
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
