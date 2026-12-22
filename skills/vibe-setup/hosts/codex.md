@@ -49,7 +49,7 @@
 - 기존 Git 저장소에서 유효한 기본 브랜치를 찾아 `worktree.base`에 설정한다. 원격 기본 브랜치가 없으면 확인한 로컬 기본 브랜치를 사용한다. 기존에 지정한 유효한 값은 유지한다. Git 저장소나 첫 커밋이 없으면 로컬 설정을 계속하고, 새 설정에는 `worktree.enabled: false`를 기본값으로 쓴다. 나중에 저장소와 기준 커밋을 준비하면 worktree를 켤 수 있다.
 - 로컬 설치 중 GitHub 저장소를 만들거나 로그인할 필요는 없다. 사용자가 원격 연결이나 PR을 요청했을 때 `gh`, 로그인, 원격 저장소를 확인한다.
 
-## 4-0. 워커 (Herdr)
+## 4-0. 워커 · 새 세션
 
 아래 `workers` 값은 `vibe.config.local.json`에 저장한다.
 
@@ -65,6 +65,9 @@
 
 - 공유 Unity 모드는 Git이나 worktree 없이 설정할 수 있다. 켜기를 선택하면 `codex --version`과 `hc ls --json`으로 실행 환경을 확인한다. Herdr를 사용할 수 없어도 사용자가 선택한 설정은 저장하고, 워커를 당장 시작할 수 없는 이유를 알린다.
 - Unity 이외 프로젝트는 기본값이 꺼져 있다. 워커를 쓰려면 유효한 기준 커밋과 `worktree.enabled: true`가 필요하다. «기능마다 별도 worktree»를 선택하면 `workers.enabled: true`, `workers.mode: "worktree"`를 저장한다.
+- Unity 이외의 Git 프로젝트에서 `hc ls --json`이 안 되면 «기능마다 새 세션에서 진행할까요?»
+  - `네 — 기능마다 새 세션 (추천)` → `workers.enabled: true`, `workers.mode: "session"`. 앱에 새 세션을 여는 도구가 있으면 vibe 가 직접 열고, 없으면 붙여 넣을 인계 글을 준다.
+  - `아니요 — 이 대화에서` → `workers.enabled: false`
 - `workers.codexModel`을 생략하면 Codex CLI 기본 모델을 쓴다. 모델을 바꿀 때만 Codex에서 쓸 모델 ID를 받아 적고, `workers.model`의 Claude Code 모델은 유지한다.
 
 ## 5-1. 모델

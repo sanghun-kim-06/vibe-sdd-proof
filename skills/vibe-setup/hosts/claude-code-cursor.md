@@ -34,15 +34,19 @@ Claude Code와 Cursor에서는 플러그인 루트(`P`)와 각 호스트의 스�
 - `git remote -v` 가 비면: `gh repo create <이름> --private|--public --source . --push` 할지 묻는다. 공개 범위는 사용자가 고른다. 동의 없이 만들지 않는다.
 - 기본 브랜치(`git symbolic-ref refs/remotes/origin/HEAD`)를 `worktree.base` 기본값으로.
 
-## 4-0. 워커 (Herdr 를 쓸 때만)
+## 4-0. 워커 · 새 세션
 
 아래 `workers` 값은 `vibe.config.local.json` 에 적는다.
 
-- Claude Code 이고 `hc --help` 가 될 때만 묻는다. 아니면 조용히 건너뛴다.
-- 질문: «기능마다 별도 터미널에서 Claude Code 를 하나씩 띄워 동시에 진행할까요?»
-  - `아니요 — 이 대화에서 (추천)` → `workers.enabled: false` (기본)
-  - `네 — 기능마다 워커` → `workers.enabled: true`. 워커 본체 모델 `workers.model` 은 `sonnet`, 바꿀 때만 묻는다.
-- 켜면 worktree 가 꼭 필요하다. `worktree.enabled` 가 `false` 면 프로젝트 지침에 worktree 만드는 방법이 있는지 확인하고, 없으면 `true` 로 바꿀지 묻는다.
+- Cursor 는 조용히 건너뛴다. Claude Code 는 `hc --help` 가 되면 Herdr 워커 질문을, 안 되면 새 세션 질문을 묻는다. 둘 다 묻지 않는다.
+- Herdr 워커 질문: «기능마다 별도 터미널에서 Claude Code 를 하나씩 띄워 동시에 진행할까요?»
+  - `네 — 기능마다 워커 (추천)` → `workers.enabled: true`, `workers.mode: "worktree"`. 워커 본체 모델 `workers.model` 은 `sonnet`, 바꿀 때만 묻는다. 추천 이유: 기능마다 새 대화에서 시작해 앞 기능의 맥락이 섞이거나 쌓이지 않는다.
+  - `아니요 — 이 대화에서` → `workers.enabled: false`
+- 새 세션 질문: «기능마다 새 세션에서 진행할까요?»
+  - `네 — 기능마다 새 세션 (추천)` → `workers.enabled: true`, `workers.mode: "session"`. 앱에 새 세션을 여는 도구가 있으면 vibe 가 직접 열고, 없으면 붙여 넣을 인계 글을 준다.
+  - `아니요 — 이 대화에서` → `workers.enabled: false`
+- 저장된 선택이 있으면 그 선택지를 첫 번째에 놓고 «현재 설정» 이라고 표시한다. 질문을 건너뛰면 저장된 값을 유지하고, 저장된 값이 없으면 꺼진 상태로 둔다.
+- Herdr 워커를 켜면 worktree 가 꼭 필요하다. `worktree.enabled` 가 `false` 면 프로젝트 지침에 worktree 만드는 방법이 있는지 확인하고, 없으면 `true` 로 바꿀지 묻는다. `git rev-parse --verify <worktree.base>^{commit}` 이 실패하면 선택은 저장하되, 기준 커밋이 생길 때까지 워커를 띄울 수 없다고 알린다.
 
 ## 5-1. 모델 (c) 역할에 모델을 붙인다
 
