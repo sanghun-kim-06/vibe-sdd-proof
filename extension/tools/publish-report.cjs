@@ -15,7 +15,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { loadConfig } = require('../lib/config.cjs');
 const { resolveAutoProof } = require('./resolve-auto-proof.cjs');
-const { ghSpawn } = require('../lib/gh.cjs');
+const { ghSpawn, mayBeGitea } = require('../lib/gh.cjs');
 const { DEFAULT_ALLOW, changedOutside } = require('../lib/seal.cjs');
 
 const BRANCH = 'vibe-proof';
@@ -103,7 +103,10 @@ const markHead = sealed || headSha;
 // 2. 캡처 올리기 (vibe-proof 브랜치)
 const repo = dry ? 'OWNER/REPO' : run('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { cwd: cfg.root });
 const dest = `${specs}/${runId}`;
-const urlOf = (file) => `https://github.com/${repo}/blob/${BRANCH}/${dest}/${encodeURIComponent(file)}?raw=true`;
+const rawBase = !dry && mayBeGitea(cfg.root) ? run('gh', ['vibe-raw-base'], { cwd: cfg.root, allowFail: true }) : '';
+const urlOf = (file) => (rawBase
+  ? `${rawBase}/${BRANCH}/${dest}/${encodeURIComponent(file)}`
+  : `https://github.com/${repo}/blob/${BRANCH}/${dest}/${encodeURIComponent(file)}?raw=true`);
 
 if (!dry && shots.length) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-proof-'));
@@ -162,6 +165,14 @@ const checksFile = path.join(outDir, 'checks.json');
 if (fs.existsSync(checksFile)) {
   const { summaryLine } = require('./run-checks.cjs');
   lines.push(summaryLine(JSON.parse(fs.readFileSync(checksFile, 'utf8'))));
+  lines.push('');
+}
+const lockFile = path.join(outDir, 'lock.json');
+const lockItems = fs.existsSync(lockFile) ? JSON.parse(fs.readFileSync(lockFile, 'utf8')).items : [];
+if (lockItems.length) {
+  lines.push(`채점 기준이 바뀐 곳이 ${lockItems.length}개 있습니다. 개발자 확인이 필요합니다.`);
+  lines.push('');
+  for (const x of lockItems) lines.push(`- ${esc(x.title)}${x.approved ? ` (승인 이유: ${esc(x.approved.reason)})` : ''}`);
   lines.push('');
 }
 lines.push('| | 무엇을 | 어떻게 확인 | 근거 |');

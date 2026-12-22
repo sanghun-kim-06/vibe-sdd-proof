@@ -151,6 +151,24 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 
 수정 요청 → judge 에 넘겨 고치고 같은 관문을 다시. 수정 요청은 «교정 순간» 이기도 하다.
 
+## 채점 기준 잠그기
+
+구현하는 쪽이 채점 기준을 바꿔 통과하지 못하게 `run-proof` 와 `ship-check` 가 검사 설정 · 승인된 스펙(SC · FR) · 기존 테스트의 기대값을 기준과 비교한다. **`lock.cjs approve` 는 너(메인 채팅)만, 사용자가 명시적으로 승인한 직후에만** 부른다. 역할 에이전트에게 맡기지 않는다. 커밋 전에 기록한다.
+
+1. **spec 관문에서 «승인» 을 받으면** (말을 바꾼 것까지 반영한 뒤) `node X/tools/lock.cjs approve --specs <NNN-dir> --gate spec`. 작은 수정도 수정 관문(T1-G) 승인 뒤에 똑같이 한다. 이 기록이 없으면 새 스펙은 증명되지 않는다.
+2. 승인 뒤 스펙이 바뀌어 `JUDGE FAIL` 이 나면 전후를 보이고 다시 승인받아 1 을 한 번 더 한다. 승인하지 않으면 스펙을 되돌린다.
+3. 검사 설정 · 기존 테스트 · 잠근 파일이 바뀌었으면 도구가 찍은 전후로 묻는다:
+
+```text
+[vibe NNN] 채점 기준이 바뀌었어 — 확인해 줘
+1. <무엇>: <파일>
+   전: <…>
+   후: <…>
+   바꾼 이유: <…>
+```
+
+   선택지 «되돌리고 코드를 고치기 (추천)» / «이 변경은 맞아». 맞다고 하면 항목마다 `node X/tools/lock.cjs approve --specs <NNN-dir> --id "<항목 id>" --reason "<이유>"`. 승인한 사람이 개발자가 아니어도 PR 까지는 만들고, PR 에 «개발자 확인 필요» 로 남긴다 (`ship.md` 2).
+
 ## 역할별 모델
 
 너(메인 채팅)는 오케스트레이터다. 단계는 역할 에이전트에 맡기고 요약만 보고 다음을 정한다.
@@ -181,7 +199,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 3-T–4 | judgment → 너 | 한 번의 호출로 Spec Kit tasks → analyze. tasks hook 이 drive 뼈대와 증거 phase 를 넣는다. analyze 는 읽기만 — 고칠 것이 있으면 고칠지 묻는다. judge 가 스스로 메우지 않는다 |
 | 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement 를 **phase 하나씩, 매번 새 builder 로** (증거 phase 의 drive TODO 포함). 넘길 때 맡은 phase 의 task 번호와 «마지막 phase 인지» 를 적는다. 마지막 phase 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |
 | 6 보고 | judgment → 너 | judge 에 보고서 SC 표 의미 검토 + `specs/INDEX.md` 에 넣을 한 줄. 어긋남이 있으면 보여 주고 고칠지 묻는다 → 교정 순간 |
-| 7 ship | run → 너 | «됐다» → `specs/INDEX.md` 갱신 → `ship.md` 순서. «머지해» → `gh pr merge`. 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
+| 7 ship | run → 너 | «됐다» → `specs/INDEX.md` 갱신 → `ship.md` 순서. «머지해» → `node X/tools/gh.cjs pr merge <번호> --merge` (저장소 규칙에 막히면 이유를 그대로 알리고 멈춘다). 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
 
 ## 사람에게 보이는 글 문체
 

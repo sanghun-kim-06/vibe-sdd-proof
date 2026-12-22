@@ -11,7 +11,7 @@ description: vibe-sdd-proof 환경 점검. vibe-setup 의 확인 항목만 다�
 |---|---|
 | 준비물 | Codex는 `vibe-setup` 의 `hosts/codex.md` 1 절차를 따른다. Claude Code와 Cursor는 `P/install/check.ps1` (Windows) 또는 `P/install/check.sh`로 확인한다. |
 | git | `git --version` · 저장소 안인지 |
-| GitHub PR | `gh auth status`를 확인한다. 로컬 설치와는 별도 항목이다. |
+| PR (GitHub · Gitea) | `node X/tools/gh.cjs auth status`를 확인한다. 로컬 설치와는 별도 항목이다. |
 | node ≥ 18 | `node --version` |
 | 공용 Spec Kit CLI | `specify --version`. `uv`는 CLI를 설치할 때 필요한 도구다. |
 | Spec Kit | `.specify/` 와 호스트의 `speckit-*` 스킬 확인. Codex는 `.agents/skills/speckit-specify/SKILL.md` 및 `codex --version` 확인 |

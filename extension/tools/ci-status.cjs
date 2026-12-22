@@ -4,7 +4,7 @@
 //   node tools/ci-status.cjs [--pr <번호|브랜치>] [--wait <초, 기본 900>] [--interval <초, 기본 20>]
 //
 // exit 0 = 모두 통과 · 1 = 실패 있음 · 2 = CI 를 읽지 못함 (통과가 아니다) · 3 = 이 PR 에 CI 가 없음 · 4 = 기다리다 시간 초과
-// CI 와 브랜치 보호(필수 체크)는 개발자가 GitHub 에서 관리한다. 이 도구는 읽기만 한다.
+// CI 와 브랜치 보호(필수 체크)는 개발자가 원격 저장소에서 관리한다. 이 도구는 읽기만 한다.
 const { loadConfig } = require('../lib/config.cjs');
 const { ghSpawn } = require('../lib/gh.cjs');
 
@@ -44,7 +44,7 @@ const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
       process.exit(2);
     }
     if (last.none) {
-      console.log('CI 없음 — 이 PR 에 돌아가는 검사가 없다 (개발자가 .github/workflows 를 두면 PR 마다 돈다)');
+      console.log('CI 없음 — 이 PR 에 돌아가는 검사가 없다');
       process.exit(3);
     }
     const pending = last.list.filter((c) => c.bucket === 'pending');

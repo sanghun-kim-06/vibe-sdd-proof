@@ -86,6 +86,10 @@ const DEFAULTS = {
   //   baseline: base 에서도 실패하던 것은 «기존 실패» 로 표시만 하고 막지 않는다.
   checks: [],
   checksBaseline: true,
+  // 검증 장치 잠그기 — 검사 명령이 부르는 프로젝트 스크립트처럼 함부로 바뀌면 안 되는 파일 (`/` 로 끝나면 폴더).
+  lock: {
+    paths: [],
+  },
   // 사람 확인 관문. spec 관문은 항상 켜져 있고 끌 수 없다 (Spec Kit review-spec).
   gates: {
     plan: true,
@@ -260,4 +264,4 @@ function fill(template, vars) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 }
 
-module.exports = { DEFAULTS, BUDGETS, ROLES, HOSTS, PLUGIN_ROOT, loadConfig, findProjectRoot, isUnityProject, fill, resolveModels, resolveWorkers, findLocalFile, readLocal, applyLocal };
+module.exports = { DEFAULTS, merge, BUDGETS, ROLES, HOSTS, PLUGIN_ROOT, loadConfig, findProjectRoot, isUnityProject, fill, resolveModels, resolveWorkers, findLocalFile, readLocal, applyLocal };
