@@ -1,12 +1,14 @@
 # 워커 (Herdr)
 
+`workers.enabled`는 `node X/tools/workers.cjs`의 출력으로 확인한다. 공유 `vibe.config.json`에 개인 설정 `vibe.config.local.json`을 덮은 값이다. 이 도구가 없는 옛 확장이면 `SKILL.md`의 «그때만 읽는 파일» 안내를 따른다.
+
 `workers.enabled`가 `true`인 Claude Code 또는 Codex 세션의 원본 Git 저장소에서 사용한다. Codex의 공유 Unity 모드는 Git 없이 현재 Unity 프로젝트에서 시작할 수 있다. `git rev-parse --path-format=absolute --git-dir --git-common-dir`의 두 경로가 다르면 linked worktree다. linked worktree에서는 다시 위임하지 않고, 워커로 받은 요청이면 전달받은 지점부터 기능 흐름을 이어 간다.
 
 원본 저장소의 너는 **지휘자**다. 기능 worktree에서 같은 호스트의 Herdr 워커를 열고, 원래 대화에서 질문과 결과를 중계한다. 프로젝트 지침 파일에 워커 규칙이 있으면 그쪽이 우선한다.
 
 ## Codex에서 열린 Unity 프로젝트 공유하기
 
-프로젝트 설정은 `"workers": { "enabled": true, "mode": "shared-unity" }`로 둔다. `codex --version`과 `hc ls --json`으로 Herdr가 연결되어 있는지 확인한다. Git 저장소나 기준 커밋, 새 worktree는 필요 없다. 워커가 받은 기능은 다시 위임하지 않는다.
+`vibe.config.local.json`에 `"workers": { "enabled": true, "mode": "shared-unity" }`를 둔다. `codex --version`과 `hc ls --json`으로 Herdr가 연결되어 있는지 확인한다. Git 저장소나 기준 커밋, 새 worktree는 필요 없다. 워커가 받은 기능은 다시 위임하지 않는다.
 
 1. 현재 지휘 세션의 Herdr ID를 확인한다. 기능마다 프로젝트 루트에서 아래 명령을 한 번 실행한다. 동일 기능을 다시 요청하면 살아 있는 워커를 재사용한다. 번호와 터미널 ID는 JSON 응답에 있다.
 

@@ -51,6 +51,8 @@
 
 ## 4-0. 워커 (Herdr)
 
+아래 `workers` 값은 `vibe.config.local.json`에 저장한다.
+
 - Codex 설정에서는 `node "P/extension/scripts/detect.cjs" --json --host codex`를 사용한다. Unity로 감지되면 첫 설정과 재설정 모두 호스트 질문 도구로 아래 질문을 한 번 묻는다. 질문 도구가 없으면 채팅으로 묻고 답을 기다린다.
 
   **열어둔 Unity 프로젝트에서 기능마다 별도 Codex 워커를 실행할까요?**
@@ -80,6 +82,6 @@
 
 - 0절의 vibe 스킬 4개가 연결되어 있고 각각의 `SKILL.md`를 읽을 수 있다.
 - `.specify/`와 `.agents/skills/speckit-specify/SKILL.md`가 있으며, 2-1의 vibe 확장 스킬과 증명 훅 5개가 등록되어 있다.
-- `vibe.config.json`을 JSON으로 읽을 수 있고 기존에 유지하기로 한 설정이 남아 있다.
+- `vibe.config.json`과, 있으면 `vibe.config.local.json`을 JSON으로 읽을 수 있고 기존에 유지하기로 한 설정이 남아 있다.
 
 이미 설정된 상태라면 기존 파일을 유지하면서 확인한다. 최종 안내에는 이번에 설정한 항목, 기존 설정을 재사용한 항목, 오류로 완료하지 못한 항목을 적는다. 설치나 등록이 막혔다면 완료로 표시하지 않는다.

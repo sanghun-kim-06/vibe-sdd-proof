@@ -66,10 +66,12 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 호스트 파일 4-0. 호스트 파일에 없으면 건너뛴다.
 
+워커 선택은 사람마다 다르므로 원본 저장소의 프로젝트 루트에 있는 `vibe.config.local.json`에 적는다. 공유 `vibe.config.json`의 `workers`는 고치지 않는다. 현재값은 `node "P/extension/tools/workers.cjs"`로 본다. 이미 공유 파일에서 켜져 있으면 그 값이 팀 기본값이고, 끄고 싶은 사람은 개인 파일에 `false`를 적는다.
+
 ## 4-1. 앱이 없을 때 (빈 저장소)
 
 `Assets`, `Packages`, `ProjectSettings`가 들어 있는 Unity 프로젝트는 기존 앱으로 처리하고 4-2로 넘어간다. 그 외에는 `detect.cjs --json`의 `app`이 `false`일 때 묻는다: «아직 앱이 없어요. 기본 웹 앱 뼈대로 시작할까요?»
-- **뼈대로 시작 (추천)** → `P/templates/starter/` 를 프로젝트 루트로 복사 (이미 있는 파일은 덮어쓰지 않음) → `npm install` → `npx vitest run` 통과 확인 → 이 뼈대에 맞는 설정(`starter/vibe.config.json`)에 앞 절에서 정한 워커 설정을 합친다. 5 를 건너뛴다.
+- **뼈대로 시작 (추천)** → `P/templates/starter/` 를 프로젝트 루트로 복사 (이미 있는 파일은 덮어쓰지 않음) → `npm install` → `npx vitest run` 통과 확인 → 이 뼈대에 맞는 설정(`starter/vibe.config.json`)을 쓴다. 앞 절에서 정한 워커 설정은 개인 파일에 그대로 둔다. 5 를 건너뛴다.
   - 뼈대: `server.js`(env PORT · `/healthz` · `public/` 정적 파일) · vitest · playwright · 기본 테스트 1개. 프레임워크 없음 — 기능을 만들며 필요하면 plan 에서 정한다.
 - **이미 쓸 기술이 정해져 있어요** → 무엇인지 한 줄 받아 헌법 · 첫 plan 에 넘기고 5 로.
 
@@ -99,7 +101,7 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 
 `node "P/extension/tools/models.cjs" --table` 로 현재값을 보여 준다.
 
-**(a) 호스트.** 지금 돌고 있는 곳으로 정한다 — Claude Code면 `claude-code`, Cursor면 `cursor`, Codex면 `codex` 다. `models.host` 에 적는다.
+**(a) 호스트.** 지금 돌고 있는 곳으로 정한다 — Claude Code면 `claude-code`, Cursor면 `cursor`, Codex면 `codex` 다. `models.host` 에 적는다. 공유 설정에 이미 다른 호스트가 적혀 있으면 덮어쓰지 말고, 이 절의 `models` 값을 모두 `vibe.config.local.json` 에 적는다.
 
 **(b) 예산을 묻는다** (지금 값에 «현재» 표시):
 
@@ -114,8 +116,9 @@ description: vibe-sdd-proof 온보딩. 도구 확인 · Spec Kit 설치 · GitHu
 ## 6. 쓰기
 
 - 프로젝트 루트 `vibe.config.json` (있으면 바뀐 키만 갱신)
+- 개인 설정 `vibe.config.local.json` (4-0 이나 5-1 에서 적을 것이 있을 때만, 바뀐 키만 갱신). 적을 수 있는 칸은 `workers` 와 `models` 뿐이고, 다른 칸이 있으면 도구가 오류를 낸다.
 - `P/templates/rules/routing.md` 의 라우팅 줄들을 `AGENTS.md` 에 추가 (한 줄씩, 이미 있는 줄은 생략, 기존 내용은 지우지 않음). 호스트 파일 6 에 적힌 파일에도.
-- `.gitignore` 에 `evidenceDir` 추가. 호스트 파일 6 에 적힌 줄도.
+- `.gitignore` 에 `evidenceDir` 와 `vibe.config.local.json` 추가. 호스트 파일 6 에 적힌 줄도.
 - 교정 규칙 표 (쓸 파일은 호스트 파일 6):
 
   ```markdown

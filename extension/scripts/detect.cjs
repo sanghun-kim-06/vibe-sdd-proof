@@ -7,7 +7,7 @@
 // 추정만 한다. 파일을 쓰지 않는다. 모르는 칸은 비워 두고 notes 에 이유를 적는다.
 const fs = require('fs');
 const path = require('path');
-const { findProjectRoot, isUnityProject, resolveWorkers } = require('../lib/config.cjs');
+const { findProjectRoot, isUnityProject, resolveWorkers, findLocalFile, readLocal, applyLocal } = require('../lib/config.cjs');
 
 const root = findProjectRoot();
 const exists = (...p) => fs.existsSync(path.join(root, ...p));
@@ -29,7 +29,9 @@ const deps = pkg ? { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {})
 const scripts = (pkg && pkg.scripts) || {};
 const isUnity = isUnityProject(root);
 const hostOption = process.argv.indexOf('--host');
-const savedConfig = readJson('vibe.config.json');
+const localFile = findLocalFile(root);
+const sharedConfig = readJson('vibe.config.json');
+const savedConfig = localFile ? applyLocal(sharedConfig || {}, readLocal(localFile)) : sharedConfig;
 const host = hostOption === -1 ? savedConfig?.models?.host : process.argv[hostOption + 1];
 if (isUnity && host === 'codex') {
   const { enabled, mode } = resolveWorkers(root, host, savedConfig?.workers);

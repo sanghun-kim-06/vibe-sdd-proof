@@ -4,7 +4,7 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.8 — 말로만 시켜도 알아서 잡는 자동 트리거(Claude Code `UserPromptSubmit` 훅) · vibe-feature 트리거 문구 정리. 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
+> 상태: 0.9 — 개인 설정 `vibe.config.local.json`. 0.8 — 말로만 시켜도 알아서 잡는 자동 트리거(Claude Code `UserPromptSubmit` 훅) · vibe-feature 트리거 문구 정리. 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
@@ -212,9 +212,9 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 
 ## 워커 (Herdr, 선택)
 
-Codex의 `vibe-setup`은 Unity가 감지되면 기능별 워커를 켤지 묻고, 새 프로젝트에는 켜기를 추천한다. 다시 설정할 때는 저장된 선택이 먼저 나온다. 설정 파일에서 직접 끄려면 `vibe.config.json`의 `workers.enabled`를 `false`로 설정한다. 이후 설정을 다시 실행해도 이 값은 유지된다. `workers.enabled`를 저장하지 않은 프로젝트는 워커가 꺼진 상태로 동작한다. Claude Code의 `/vibe-setup` 또는 Codex의 `$vibe-sdd-proof:vibe-setup`에서 켤 수 있다. Codex 워커는 현재 터미널에서 접속 가능한 Herdr 코어(`hc ls --json`)가 필요하다. 기본 `worktree` 모드는 원본 Git 저장소와 유효한 기준 커밋, `worktree.enabled: true`가 필요하다.
+Codex의 `vibe-setup`은 Unity가 감지되면 기능별 워커를 켤지 묻고, 새 프로젝트에는 켜기를 추천한다. 다시 설정할 때는 저장된 선택이 먼저 나온다. 설정 파일에서 직접 끄려면 `vibe.config.local.json`의 `workers.enabled`를 `false`로 설정한다. 이후 설정을 다시 실행해도 이 값은 유지된다. `workers.enabled`를 저장하지 않은 프로젝트는 워커가 꺼진 상태로 동작한다. Claude Code의 `/vibe-setup` 또는 Codex의 `$vibe-sdd-proof:vibe-setup`에서 켤 수 있다. Codex 워커는 현재 터미널에서 접속 가능한 Herdr 코어(`hc ls --json`)가 필요하다. 기본 `worktree` 모드는 원본 Git 저장소와 유효한 기준 커밋, `worktree.enabled: true`가 필요하다.
 
-프로젝트 루트의 `vibe.config.json`에서 `workers`를 설정한다.
+워커는 쓰는 사람만 켠다. 프로젝트 루트에 개인 설정 `vibe.config.local.json`을 만들고 `workers`를 적는다. `/vibe-setup`도 이 파일에 저장한다.
 
 ```json
 {
@@ -223,6 +223,16 @@ Codex의 `vibe-setup`은 Unity가 감지되면 기능별 워커를 켤지 묻고
 ```
 
 `worktree` 모드는 기능별 Git worktree에 같은 호스트의 워커를 열고 질문과 승인 요청을 전달한다. Codex에서 `"workers": { "enabled": true, "mode": "shared-unity" }`를 설정하면 현재 Unity 프로젝트에서 기능별 워커를 연다. Git 초기화 없이 쓰며, 읽기 전용 작업은 병행하고 파일 수정과 Unity 조작은 한 워커씩 진행한다. Claude Code 워커 모델은 `workers.model`(기본 `sonnet`), Codex 워커 모델은 `workers.codexModel`(생략하면 Codex CLI 기본값)로 지정한다. 역할별 모델은 `models`에서 설정한다. [워커 실행과 메시지 양식](skills/vibe-feature/workers.md)
+
+## 개인 설정
+
+`vibe.config.local.json`은 공유 `vibe.config.json` 위에 덮어 읽는 파일이다. git에 올리지 않으며, `.gitignore`에 직접 넣거나 `/vibe-setup`에 맡긴다. 파일이 없으면 공유 설정만 쓴다.
+
+- 적을 수 있는 칸은 `workers`와 `models`뿐이다. 검사, 증명, 관문, 경로까지 사람마다 다르면 같은 코드의 판정이 달라지므로 다른 칸은 오류로 막는다.
+- `models.host`가 공유 설정과 다르면 공유 쪽 역할별 모델은 쓰지 않는다. 호스트마다 모델 이름이 다르기 때문이다.
+- 새 worktree에는 이 파일이 복사되지 않는다. worktree에 파일이 없으면 원본 저장소의 같은 위치에서 읽는다.
+- 0.9부터 읽는다. 플러그인을 업데이트해도 프로젝트에 설치된 확장은 그대로이므로 `vibe-setup`을 다시 돌려 확장을 올린다. 옛 확장은 이 파일을 오류 없이 무시한다.
+- `node .specify/extensions/vibe/tools/workers.cjs`가 합쳐진 워커 설정과 읽은 개인 파일을 보여 준다.
 
 ## 교정을 규칙으로
 
@@ -327,7 +337,8 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/tools/run-proof.cjs` | 서버 재시작 · 준비 명령 · drive · 판정 한 번에 |
 | `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
 | `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |
-| `extension/lib/config.cjs` | `vibe.config.json` 로더 |
+| `extension/lib/config.cjs` | `vibe.config.json` 로더. `vibe.config.local.json`을 덮어 읽는다 |
+| `extension/tools/workers.cjs` | 개인 설정까지 합친 워커 설정 출력 |
 | `templates/` | `vibe.config.json` 기본값 · 라우팅 규칙 · `pull_request_template.md`(PR 기본 형식) |
 
 `/vibe-setup` 이 확장을 프로젝트의 `.specify/extensions/vibe/` 로 설치한다. 이후 도구는 거기서 부른다. 사용자 레포에는 그 확장 · `vibe.config.json` · 기능별 drive · 레시피가 남는다.
