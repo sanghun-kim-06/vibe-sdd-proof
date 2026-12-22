@@ -1,4 +1,5 @@
 // vibe.config.json 로더 — 프로젝트 루트를 찾고 기본값과 합친다.
+// 그 위에 개인 설정 vibe.config.local.json (git 에 안 올림) 의 workers · models 를 덮는다.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -18,6 +19,10 @@ const DEFAULTS = {
     vitest: 'verify-out/sc-vitest.json',
     pytest: 'verify-out/sc-pytest.json',
   },
+  unity: {
+    enabled: null,
+    evidenceDir: '{evidenceDir}/{runId}/unity',
+  },
   playwright: {
     modulePaths: [],
     channel: '',
@@ -30,6 +35,13 @@ const DEFAULTS = {
     tweakBranch: 'fix/{NNN}-{slug}',
     base: 'origin/main',
     setup: '',
+  },
+  // Herdr 워커 (skills/vibe-feature/workers.md).
+  // model은 Claude Code 워커 모델, codexModel은 Codex 워커 모델(생략하면 CLI 기본값).
+  workers: {
+    enabled: false,
+    mode: 'worktree',
+    model: 'sonnet',
   },
   server: {
     start: '',
@@ -52,6 +64,7 @@ const DEFAULTS = {
   //   host cursor      : 프리셋 없음. /vibe-setup 이 이 세션에서 쓸 수 있는 모델 slug 를 감지해
   //                      available 에 적고, judgment/build/run 에 그중 하나를 적는다.
   //                      (GPT · Gemini · Composer 등 Cursor 가 주는 모델 모두). 값 inherit · auto 도 허용.
+  //   host codex       : inherit 기본. 명시한 slug 는 available 에서 확인한다.
   models: {
     host: 'claude-code',
     budget: 'medium',
@@ -85,7 +98,7 @@ const BUDGETS = {
   small: { judgment: 'sonnet', build: 'haiku', run: 'haiku' },
 };
 const ROLES = ['judgment', 'build', 'run'];
-const HOSTS = ['claude-code', 'cursor'];
+const HOSTS = ['claude-code', 'cursor', 'codex'];
 const CLAUDE_VALUES = new Set(['opus', 'sonnet', 'haiku', 'fable', 'inherit']);
 const ALIASES = new Set(['inherit', 'auto']);
 
@@ -107,14 +120,16 @@ function resolveModels(cfg) {
     return out;
   }
 
-  // cursor: 감지된 slug 만. 정하지 않은 역할은 inherit.
+  // Cursor와 Codex에서 정하지 않은 역할은 현재 세션 모델을 상속한다.
   const available = Array.isArray(m.available) ? m.available : [];
   const out = { host, budget };
   for (const role of ROLES) {
     const v = m[role] === undefined ? 'inherit' : m[role];
     if (typeof v !== 'string' || !v.trim()) throw new Error(`models.${role} 이 비었다`);
-    if (!ALIASES.has(v) && available.length && !available.includes(v)) {
-      throw new Error(`models.${role}=${v} 가 감지된 모델(models.available)에 없다 — /vibe-setup 다시`);
+    const isAlias = host === 'codex' ? v === 'inherit' : ALIASES.has(v);
+    if (!isAlias && (host === 'codex' || available.length) && !available.includes(v)) {
+      const setup = host === 'codex' ? '$vibe-sdd-proof:vibe-setup' : '/vibe-setup';
+      throw new Error(`models.${role}=${v} 가 확인된 모델(models.available)에 없다 — ${setup} 다시`);
     }
     out[role] = v;
   }
@@ -166,6 +181,57 @@ function findProjectRoot(start = process.cwd()) {
   return gitRoot(start) || path.resolve(start);
 }
 
+function isUnityProject(root) {
+  return ['Assets', 'Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt']
+    .every((file) => fs.existsSync(path.join(root, file)));
+}
+
+function resolveWorkers(root, host, saved = {}) {
+  const useSharedMode = host === 'codex' && isUnityProject(root) && saved.enabled !== true;
+  // Keep existing worktree opt-ins that predate the mode setting.
+  const mode = saved.mode ?? (useSharedMode ? 'shared-unity' : 'worktree');
+  return { ...DEFAULTS.workers, ...saved, mode };
+}
+
+// 개인 설정으로 바꿀 수 있는 칸. 증명 판정 · 검사 · 경로는 사람마다 달라지면 안 되므로 막는다.
+const LOCAL_KEYS = ['workers', 'models'];
+const LOCAL_FILE = 'vibe.config.local.json';
+
+/** 개인 설정 파일 경로, 없으면 null. git 이 새 worktree 로 옮기지 않으므로 없으면 원본 저장소의 같은 위치를 본다. */
+function findLocalFile(root) {
+  const own = path.join(root, LOCAL_FILE);
+  if (fs.existsSync(own)) return own;
+  const top = gitRoot(root);
+  const main = mainRepoRoot(root);
+  if (!top || !main) return null;
+  // realpath: git 은 링크를 푼 경로를 준다
+  const file = path.join(main, path.relative(fs.realpathSync.native(top), fs.realpathSync.native(root)), LOCAL_FILE);
+  return fs.existsSync(file) ? file : null;
+}
+
+function readLocal(file) {
+  let local;
+  try {
+    local = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch (e) {
+    throw new Error(`${file} 을 JSON 으로 읽지 못했다: ${e.message}`);
+  }
+  if (!isObj(local)) throw new Error(`${file} 은 JSON 객체여야 한다`);
+  for (const [key, value] of Object.entries(local)) {
+    if (!LOCAL_KEYS.includes(key)) throw new Error(`${file}: ${key} 는 개인 설정으로 바꿀 수 없다 (${LOCAL_KEYS.join(' · ')} 만) — 공유 vibe.config.json 에 적는다`);
+    if (!isObj(value)) throw new Error(`${file}: ${key} 는 객체여야 한다`);
+  }
+  return local;
+}
+
+/** 공유 설정 위에 개인 설정을 덮는다 */
+function applyLocal(shared, local) {
+  const host = shared.models?.host || DEFAULTS.models.host;
+  // 호스트가 다르면 공유 쪽 역할 모델 이름은 쓸 수 없다 — models 를 통째로 바꾼다
+  const base = local.models?.host && local.models.host !== host ? { ...shared, models: {} } : shared;
+  return merge(base, local);
+}
+
 function loadConfig(start) {
   const root = findProjectRoot(start);
   const file = path.join(root, 'vibe.config.json');
@@ -173,9 +239,13 @@ function loadConfig(start) {
   if (fs.existsSync(file)) {
     user = JSON.parse(fs.readFileSync(file, 'utf8'));
   }
+  const localFile = findLocalFile(root);
+  if (localFile) user = applyLocal(user, readLocal(localFile));
   const cfg = merge(DEFAULTS, user);
+  cfg.workers = resolveWorkers(root, cfg.models.host, user.workers);
   cfg.root = root;
   cfg.configFile = fs.existsSync(file) ? file : null;
+  cfg.localFile = localFile;
   // 기능 worktree 안에서 불려도 원본 저장소를 가리킨다 (worktree 경로 · 상태 폴더 기준)
   cfg.mainRoot = mainRepoRoot(root) || root;
   cfg.repo = path.basename(cfg.mainRoot);
@@ -189,4 +259,4 @@ function fill(template, vars) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 }
 
-module.exports = { DEFAULTS, BUDGETS, ROLES, HOSTS, PLUGIN_ROOT, loadConfig, findProjectRoot, fill, resolveModels };
+module.exports = { DEFAULTS, BUDGETS, ROLES, HOSTS, PLUGIN_ROOT, loadConfig, findProjectRoot, isUnityProject, fill, resolveModels, resolveWorkers, findLocalFile, readLocal, applyLocal };

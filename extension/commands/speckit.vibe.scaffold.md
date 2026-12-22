@@ -11,6 +11,8 @@ description: "SC 증명 drive 뼈대와 tasks 증거 블록"
    (이미 있으면 건너뛴다. spec 에 SC 가 늘었으면 drive 에 빠진 SC 의 TODO check 를 손으로 더한다.)
 2. tasks.md 마지막 phase 에 아래 «증거 블록» 이 없으면 새 phase 로 덧붙인다. 이미 있으면 그대로.
 
+Unity drive에 `collectUnityEvidence`가 있으면 아래 블록의 첫 작업에서 PlayMode 게임 화면을 `SC-001-title.png` 형식으로 저장하고, NUnit 테스트 이름에 `SC_001` 또는 `Category("SC-001")`을 붙여 XML로 내보낸다. 같은 실행의 파일을 `<evidenceDir>/<runId>/unity`에 모으고 `run-proof --run-id <runId>`로 판정한다. 캡처와 테스트가 모두 있으면 두 근거를 수집한다.
+
 ```markdown
 ## Phase N: 증거 (vibe)
 

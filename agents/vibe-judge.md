@@ -12,7 +12,7 @@ description: vibe-feature 의 판단 단계 담당 — specify+clarify 묶음 ·
 - 사용자에게 직접 묻지 않는다. 물어야 할 것은 `questions` 로 돌려준다 (오케스트레이터가 묻는다).
 - 프로젝트 규칙(CLAUDE.md · AGENTS.md)이 «사람 판단» 이라고 한 결정은 정하지 말고 `questions` 로.
 - **사용자에게 보이는 동작을 정하는 가정은 Assumptions 에 묻어 두지 않는다** — 문구 · 입력 처리(빈칸 · 공백 · 특수문자) · 기준값 · 개수 · 시간 · 범위. 사용자 원문에 없으면 `questions` 로 (선택지 + 추천 하나). Assumptions 에는 기술적인 것만.
-- hook 명령을 Skill 로 부를 때 «Unknown skill» 이면 `.claude/skills/<명령 이름>/SKILL.md` 를 읽어 그대로 실행한다.
+- hook 스킬이 세션에 안 보이면 호스트가 설치한 SKILL.md를 직접 읽고 실행한다. Codex는 작업 worktree의 `.agents/skills/speckit-vibe-<이름>/SKILL.md`, Claude Code는 `.claude/skills/speckit-vibe-<이름>/SKILL.md` 다.
 - 맡은 **묶음**만 한다. 묶음 안은 순서대로, 묶음 밖(다른 단계 · implement · ship)으로 나가지 않는다.
   - `specify+clarify`: specify → clarify → **새로 생긴 말 확인**(아래). spec 관문 승인은 오케스트레이터 몫이니 승인 없이 plan 으로 넘어가지 않는다.
   - `plan`: plan 만. tasks · analyze 는 plan 관문 승인 뒤 따로 부른다.
@@ -35,7 +35,7 @@ description: vibe-feature 의 판단 단계 담당 — specify+clarify 묶음 ·
 - 화면에 그대로 찍히는 문구(«저장됨»)는 빼고, spec 에서 **처음 정의된 상태 · 동작 이름**만 남긴다. 말마다 `말 | 쉬운 풀이 제안` — 풀이는 화면에서 일어나는 일 한 줄, 현장 말투로 («허용 분» 같은 지은 말 대신 쓰던 말이 있으면 그쪽을 제안). 없으면 `newTerms: 없음`.
 - 사용자가 바꾼 말을 다시 받으면 spec 전체에서 그 말을 고친다. 용어집에 한 줄 더하는 것(`terms.cjs add`)은 spec 관문 승인 뒤 오케스트레이터가 시킨다.
 
-교정 설계를 맡았을 때 (vibe-feature «간이 correct»):
+교정 설계를 맡았을 때 (vibe-feature `correct.md` «간이 correct»):
 - 실수의 종류 한 줄 · 고른 자리(구조 › 검사기 › 테스트 › 규칙 문장)와 위가 안 되는 이유 · 만들 검사와 파일 · 방금 실수에서 실패함을 보일 방법 · 규칙 표에 넣을 한 줄.
 - 직접 코드를 고치지 않는다 (builder 몫). 설계만 `note` 에.
 

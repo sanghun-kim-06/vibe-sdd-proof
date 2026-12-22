@@ -51,6 +51,19 @@ function writeResult(checks) {
 }
 
 try {
+  const { resolveModels } = require('../lib/config.cjs');
+  const codex = resolveModels({ models: { host: 'codex' } });
+  expect('Codex 역할별 모델은 기본적으로 상속', [codex.judgment, codex.build, codex.run].every((value) => value === 'inherit'));
+  const custom = { host: 'codex', available: ['confirmed-model'], build: 'confirmed-model' };
+  expect('Codex의 확인된 모델 ID 사용', resolveModels({ models: custom }).build === 'confirmed-model');
+  let rejectedModel = false;
+  try {
+    resolveModels({ models: { ...custom, build: 'opus' } });
+  } catch (error) {
+    rejectedModel = /models.available/.test(error.message);
+  }
+  expect('Codex의 확인되지 않은 모델 ID 거부', rejectedModel);
+
   // 1. parse
   const parsed = JSON.parse(node('tools/parse-spec-sc.cjs', ['--specs', specs]).stdout);
   expect('SC 4건 읽음', parsed.length === 4);
@@ -67,6 +80,82 @@ try {
   const resolved = JSON.parse(node('tools/resolve-auto-proof.cjs', ['--specs', specs]).stdout);
   expect('resolve 가 drive 찾음', resolved.length === 1 && resolved[0].featureId === 'demo');
   expect('scaffold 한 drive · 레시피에 절대경로 없음', node('tools/check-paths.cjs', ['--specs', specs]).status === 0);
+
+  expect('화면 SC가 있으면 기존 브라우저 증명 준비 유지', js.includes('await loadChromium().launch(launchOpts())'));
+
+  const headlessSpecs = '002-headless';
+  const headlessSpecDir = path.join(tmp, 'specs', headlessSpecs);
+  fs.mkdirSync(headlessSpecDir);
+  fs.writeFileSync(path.join(headlessSpecDir, 'spec.md'), `## Success Criteria
+
+- **SC-001**: 운영팀이 검토한다. [N/A: 수동 검토]
+`);
+  const headlessScaffold = node('tools/drive-scaffold.cjs', ['--id', 'headless', '--specs', headlessSpecs]);
+  expect('화면 없는 SC의 scaffold 성공', headlessScaffold.status === 0);
+  const headlessProof = node('tools/run-proof.cjs', ['--specs', headlessSpecs, '--run-id', 'headless-selftest']);
+  const headlessOut = path.join(tmp, 'verify-out', 'headless-selftest', 'headless');
+  expect('Playwright 없이 화면 없는 SC 판정 및 보고서 작성',
+    headlessProof.status === 0 && /JUDGE PASS/.test(headlessProof.stdout) &&
+    fs.existsSync(path.join(headlessOut, 'index.html')));
+
+  const unitySpecs = '003-unity';
+  const unitySpecDir = path.join(tmp, 'specs', unitySpecs);
+  fs.mkdirSync(unitySpecDir, { recursive: true });
+  fs.writeFileSync(path.join(unitySpecDir, 'spec.md'), `## Success Criteria
+
+- **SC-001**: 이동 방향이 유지된다.
+- **SC-002**: 일시 정지 화면이 보인다.
+- **SC-003**: 결과 화면이 표시된다.
+`);
+  const projectVersion = path.join(tmp, 'ProjectSettings', 'ProjectVersion.txt');
+  fs.mkdirSync(path.dirname(projectVersion), { recursive: true });
+  fs.writeFileSync(projectVersion, 'm_EditorVersion: 6000.3.18f1');
+  const unityScaffold = node('tools/drive-scaffold.cjs', ['--id', 'unity-scene', '--specs', unitySpecs]);
+  fs.unlinkSync(projectVersion);
+  const unityDrive = path.join(tmp, 'verify', 'drives', 'drive-unity-scene.cjs');
+  expect('Unity 프로젝트는 Playwright 없이 Unity drive 생성', unityScaffold.status === 0 &&
+    /collectUnityEvidence/.test(fs.readFileSync(unityDrive, 'utf8')) &&
+    !/loadChromium/.test(fs.readFileSync(unityDrive, 'utf8')));
+
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+  function unityProof(runId, result = 'Passed', capture = png, includeXml = true) {
+    const input = path.join(tmp, 'verify-out', runId, 'unity');
+    fs.mkdirSync(input, { recursive: true });
+    if (includeXml) fs.writeFileSync(path.join(input, 'edit.xml'), `<test-run><test-suite>
+      <test-suite type="TestFixture"><properties><property name="Category" value="SC-001" /></properties>
+        <test-suite type="ParameterizedMethod"><properties><property name="Category" value="SC-003" /></properties>
+          <test-case fullname="View.Score &amp; Summary" result="Passed"/>
+        </test-suite>
+        <test-case fullname="Move.Direction" result="${result}"/>
+      </test-suite>
+      <test-case fullname="Unrelated.SC_0010" result="Failed"/>
+    </test-suite></test-run>`);
+    if (!includeXml) fs.writeFileSync(path.join(input, 'SC-001-move.png'), png);
+    if (capture) fs.writeFileSync(path.join(input, 'SC-002-pause.png'), capture);
+    fs.writeFileSync(path.join(input, 'SC-003-score.png'), png);
+    return node('tools/run-proof.cjs', ['--specs', unitySpecs, '--run-id', runId]);
+  }
+
+  const unityPass = unityProof('unity-pass');
+  const unityOut = path.join(tmp, 'verify-out', 'unity-pass', 'unity-scene');
+  const unityHtml = fs.readFileSync(path.join(unityOut, 'index.html'), 'utf8');
+  expect('Unity NUnit 테스트와 PNG를 성공 기준별 HTML에 함께 표시',
+    unityPass.status === 0 && /JUDGE PASS/.test(unityPass.stdout) &&
+    /test\+screen/.test(unityHtml) && /View.Score &amp; Summary/.test(unityHtml) &&
+    /src="SC-003-1.png"/.test(unityHtml));
+  expect('Unity 상위 Category에 속한 테스트가 건너뛰어지면 증명 실패',
+    unityProof('unity-skipped', 'Skipped').status === 1);
+  expect('Unity에서 필요한 캡처가 빠지면 증명 실패',
+    unityProof('unity-missing', 'Passed', null).status === 1);
+  const pngOnly = unityProof('unity-png-only', 'Passed', png, false);
+  expect('Unity 테스트 기준은 모든 PNG가 있어도 NUnit 테스트가 없으면 증명 실패',
+    pngOnly.status === 1 && /JUDGE FAIL/.test(pngOnly.stderr));
+  expect('Unity에서 IHDR 직후 잘린 PNG는 증명 실패',
+    unityProof('unity-truncated', 'Passed', png.subarray(0, 34)).status === 1);
+  const corruptPng = Buffer.from(png);
+  corruptPng[41] ^= 1;
+  expect('Unity에서 CRC가 맞지 않는 PNG는 증명 실패',
+    unityProof('unity-invalid', 'Passed', corruptPng).status === 1);
 
   // 3. TODO 그대로 → FAIL
   writeResult([
@@ -145,6 +234,12 @@ try {
   fs.writeFileSync(path.join(tmp, '.specify', 'extensions', 'vibe', 'x.cjs'), '1\n');
   expect('깨기: 브랜치에서 확장 파일 바꿈 → SHIP FAIL', /확장/.test(ship().stderr));
   fs.rmSync(path.join(tmp, '.specify', 'extensions'), { recursive: true, force: true });
+
+  const codexSkill = path.join(tmp, '.agents', 'skills', 'speckit-vibe-proof');
+  fs.mkdirSync(codexSkill, { recursive: true });
+  fs.writeFileSync(path.join(codexSkill, 'SKILL.md'), 'proof\n');
+  expect('깨기: 브랜치에서 Codex 확장 스킬 바꿈 → SHIP FAIL', /확장/.test(ship().stderr));
+  fs.rmSync(codexSkill, { recursive: true, force: true });
 
   // 검사 약화 (교정: 통과하려고 검사를 끄면 안 된다)
   fs.writeFileSync(path.join(tmp, 'feature.js'), '// eslint-disable-next-line no-unused-vars\nconst x = 1;\n');
@@ -399,6 +494,17 @@ fs.writeFileSync(path.join(d,'result.json'),JSON.stringify({ok:true,checks:[{sc:
 }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// 플러그인 훅(자동 트리거)도 같은 자리에서 본다 — CI 단계를 하나 더 두지 않는다.
+// 설치된 확장(.specify/extensions/vibe)에는 hooks/ 가 없으므로 그때는 건너뛴다.
+const hookTest = path.resolve(__dirname, '../../hooks/user-prompt-submit.test.cjs');
+if (fs.existsSync(hookTest)) {
+  const res = spawnSync(process.execPath, [hookTest], { encoding: 'utf8' });
+  expect('플러그인 훅 self-test (hooks/user-prompt-submit.cjs)', res.status === 0);
+  if (res.status !== 0) {
+    for (const line of String(res.stdout || '').split('\n')) if (line.startsWith('FAIL')) console.log(`     ${line}`);
+  }
 }
 
 console.log(failed ? `self-test FAIL ${failed}건` : 'self-test ok');

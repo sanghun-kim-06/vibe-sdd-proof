@@ -1,2 +1,3 @@
 node_modules/
 verify-out/
+vibe.config.local.json

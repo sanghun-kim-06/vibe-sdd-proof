@@ -17,7 +17,7 @@ try {
       console.log(`프리셋: ${Object.entries(BUDGETS).map(([k, v]) => `${k}=${v.judgment}/${v.build}/${v.run}`).join('  ')}`);
     } else {
       const av = (cfg.models && cfg.models.available) || [];
-      console.log(`감지된 모델 ${av.length}개${av.length ? ': ' + av.join(', ') : ' — /vibe-setup 에서 감지'}`);
+      console.log(`감지된 모델 ${av.length}개${av.length ? ': ' + av.join(', ') : (m.host === 'codex' ? ' — $vibe-sdd-proof:vibe-setup 에서 확인' : ' — /vibe-setup 에서 감지')}`);
     }
   } else {
     console.log(JSON.stringify(m));

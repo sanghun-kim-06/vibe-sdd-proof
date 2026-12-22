@@ -20,6 +20,11 @@
     "base": "origin/main",
     "setup": ""
   },
+  "workers": {
+    "enabled": false,
+    "mode": "worktree",
+    "model": "sonnet"
+  },
   "server": {
     "start": "",
     "cwd": ".",

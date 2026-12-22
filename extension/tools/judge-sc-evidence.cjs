@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadConfig, fill } = require('../lib/config.cjs');
 const { parseSpecSc, screenWord } = require('./parse-spec-sc.cjs');
+const { readNUnit, nunitForSc } = require('../lib/nunit.cjs');
 
 const ALLOWED_VIA = new Set(['screen', 'test', 'na']);
 
@@ -68,6 +69,16 @@ function judge({ specs, resultPath, vitestPath, pytestPath, cfg = loadConfig() }
   const checks = result.checks || [];
   const resultDir = path.dirname(path.resolve(resultPath));
   const failures = [];
+  const nunit = [];
+  for (const error of result.unityErrors || []) failures.push(`Unity XML 읽기 실패: ${error}`);
+  for (const relative of result.unityReports || []) {
+    try {
+      if (!/^unity-tests\/\d+\.xml$/.test(relative)) throw new Error('Unity 결과 경로가 잘못되었습니다');
+      nunit.push(...readNUnit(path.join(resultDir, relative)));
+    } catch (error) {
+      failures.push(`Unity XML 읽기 실패: ${relative} (${error.message})`);
+    }
+  }
 
   // 리포트 경로: --vitest/--pytest > check.testReport > 설정(testReports, {runId} 치환)
   const runVars = { runId: result.runId || '' };
@@ -124,11 +135,15 @@ function judge({ specs, resultPath, vitestPath, pytestPath, cfg = loadConfig() }
     }
 
     if (c.via === 'test' && c.sc) {
-      const hits = [...vitest.flatMap((r) => findInVitest(r, c.sc)), ...pytest.flatMap((r) => findInPytest(r, c.sc))];
+      const isNUnit = c.testRunner === 'nunit';
+      const hits = isNUnit ? nunitForSc(nunit, c.sc)
+        : [...vitest.flatMap((r) => findInVitest(r, c.sc)), ...pytest.flatMap((r) => findInPytest(r, c.sc))];
+      const passed = (h) => isNUnit ? h.status === 'Passed' : /^pass/i.test(String(h.status));
+      const source = isNUnit ? 'Unity NUnit XML' : `vitest=${vPath} pytest=${pPath}`;
       if (!hits.length) {
-        failures.push(`${tag} via:test 인데 리포트에서 테스트 못 찾음 (vitest=${vPath} pytest=${pPath})`);
-      } else if (!hits.every((h) => /^pass/i.test(String(h.status)))) {
-        failures.push(`${tag} via:test 인데 테스트 실패: ${hits.filter((h) => !/^pass/i.test(String(h.status))).map((h) => h.label).join(', ')}`);
+        failures.push(`${tag} via:test 인데 리포트에서 테스트 못 찾음 (${source})`);
+      } else if (!hits.every(passed)) {
+        failures.push(`${tag} via:test 인데 테스트 실패: ${hits.filter((h) => !passed(h)).map((h) => h.label).join(', ')}`);
       }
     }
   }

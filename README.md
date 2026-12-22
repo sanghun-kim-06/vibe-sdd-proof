@@ -4,11 +4,45 @@
 spec 의 성공 기준(SC)마다 자동 테스트로 증명한 **보고서 한 장**을 내놓는 하네스.
 사람은 보고서만 보고 판단한다.
 
-> 상태: 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
+> 상태: 0.9 — 개인 설정 `vibe.config.local.json`. 0.8 — 말로만 시켜도 알아서 잡는 자동 트리거(Claude Code `UserPromptSubmit` 훅) · vibe-feature 트리거 문구 정리. 0.7 — 구현은 phase 마다 새 builder · Herdr 워커(선택). 0.6 — PR 본문 새 형식 · spec 관문의 «새로 생긴 말» 확인 · 봉인 기준을 «증명한 커밋» 으로. 0.5 — 증명 봉인(낡은 증명 막기). 0.4 — 공통 검사(린트 · 전체 테스트 · CI). 0.3 — 준비물 스크립트 · 설정 자동 감지 · 앱 뼈대 · PR 에 증명 보고서 댓글 · 작은 수정 경로.
 >
 > 필요: git · gh · node ≥ 18 · uv(Spec Kit). 화면 증명은 프로젝트에 playwright.
 
 ## 설치
+
+### Codex
+
+**프로젝트에서 `$project-setup`을 실행하면 공용 도구도 확인합니다.** 이미 `specify`가 작동하면 바로 프로젝트 설정으로 넘어갑니다. 설치가 필요한 경우에만 스킬이 아래 스크립트를 실행해 uv와 공용 Spec Kit CLI를 준비한 뒤, 같은 대화에서 설정을 이어갑니다. 별도 터미널에서 미리 준비할 때도 같은 스크립트를 사용합니다.
+
+macOS · Linux
+
+```bash
+bash install/specify.sh
+```
+
+Windows PowerShell
+
+```powershell
+& .\install\specify.ps1
+```
+
+**프로젝트마다 한 번.** 대상 프로젝트를 Codex에서 열고 개인 스킬 `$project-setup`을 실행합니다. 이 스킬은 공용 `specify`를 재사용해 프로젝트의 Spec Kit 설정을 만들고 vibe 확장을 등록합니다. 개인 스킬 파일은 `install/project-setup/SKILL.md`에 있습니다. 개인 스킬 등록 전에는 배포본 루트에서 아래 명령으로 연결한 다음, 대상 프로젝트의 Codex에서 `$vibe-sdd-proof:vibe-setup`을 선택해도 됩니다.
+
+```bash
+node install/codex.cjs "/path/to/project"
+```
+
+Node.js 18 이상은 vibe 도구 실행에 필요합니다. 로컬 초기화는 GitHub 연결 없이 진행할 수 있으며, GitHub CLI와 로그인은 PR을 만들 때 확인합니다. 기존 Spec Kit 프로젝트에는 `specify integration install codex`로 통합을 추가합니다. 다른 호스트가 기본 통합이면 `specify integration use codex`로 Codex를 선택한 뒤 확장 스킬을 등록합니다.
+
+- `$vibe-sdd-proof:vibe-feature`는 기능을 명세하고 성공 기준별 증명 보고서를 만듭니다.
+- `$vibe-sdd-proof:vibe-doctor`는 Spec Kit와 증명 도구의 설치 상태를 점검합니다.
+- `$vibe-sdd-proof:vibe-research`는 `docs/research/`에 조사 결과를 정리합니다.
+
+설치 스크립트는 대상 프로젝트의 `.agents/skills/vibe-*`에 배포본의 스킬을 가리키는 로컬 링크를 만듭니다. Codex CLI 0.174.0의 스킬 목록에 표시되는 이름은 `vibe-sdd-proof:vibe-setup`처럼 `vibe-sdd-proof:`가 붙은 형태입니다. 설정 과정에서 로컬 링크 네 개를 `.gitignore`에 추가합니다. 팀원마다 스크립트를 실행합니다. Spec Kit가 설치한 `speckit-*`와 `.specify/extensions/vibe/`는 프로젝트의 기본 브랜치에서 관리합니다. `$vibe-sdd-proof:vibe-setup`에서 설치한 스킬이 목록에 안 보이면 Codex 대화를 새로 엽니다.
+
+Codex는 기본적으로 판단, 구현, 실행 역할에 현재 세션 모델을 사용합니다. 역할별 모델을 지정하려면 `models.host`를 `codex`로 설정하고, 세션에서 사용할 수 있는 모델 ID를 확인해 `models.available`과 해당 역할에 넣습니다.
+
+### Claude Code
 
 0. 준비물 확인 (설치는 안 하고 표만 — 빠진 것과 설치 명령을 알려 준다):
 
@@ -40,6 +74,13 @@ Windows 에서 빠진 것을 한 번에 설치하려면 내려받아 `check.ps1 
 같이 프로젝트 **헌법(원칙)** 도 정한다 — 웹·앱 / 전시·셰이더 / CLI 성격별 예시와 쉬운 질문 4개로 1분. 건너뛰어도 되고, 비워 두면 첫 기능 때 한 번 다시 묻는다.
 막히면 `/vibe-doctor`.
 
+**말로만 시켜도 잡힙니다 (0.8).** 플러그인에 `hooks/hooks.json` 과 작은 라우터(`hooks/user-prompt-submit.cjs`)가 들어 있어, `/plugin update` 한 번이면 팀원 전원에게 적용됩니다. 프롬프트를 보낼 때마다:
+
+- 프로젝트 루트(또는 상위 git 루트)에 `vibe.config.json` 이나 `.specify/` 가 없으면 아무것도 하지 않습니다. vibe 를 안 쓰는 프로젝트는 영향이 없습니다.
+- `/vibe-setup` 같은 슬래시 명령, 빈 입력, «네» · «승인» · «1» 같은 짧은 확인 답은 그대로 통과합니다 (관문 답에 끼어들지 않습니다).
+- 그 밖의 자연어 요청에는 «이 프로젝트는 기능 요청을 `vibe-feature` 흐름으로 처리한다» 는 안내 한 단락을 덧붙입니다. 명령조가 아니라 사실 진술이라 프롬프트 인젝션 방어에 걸리지 않고, 작은 수정과 단순 질문은 그 흐름 없이 바로 하라는 말도 함께 들어 있습니다. 스킬을 부를지는 그래도 모델이 판단합니다.
+- 예외가 나도 `exit 0` 으로 조용히 넘어가고, 한 번에 100ms 안쪽입니다 (제한 10초). 끄고 싶으면 그 세션에서 `/hooks` 로 항목을 지웁니다.
+
 ## 쓰는 법
 
 «이런 기능 만들어줘» 라고 말하면 `vibe-feature` 가:
@@ -48,12 +89,16 @@ Windows 에서 빠진 것을 한 번에 설치하려면 내려받아 `check.ps1 
 1. 새 번호를 잡기 전에 중복·접점부터 — `specs/INDEX.md` · `docs/research/INDEX.md` 한 줄 목차를 읽고, 모자라면 일회용 `Explore` 1회(요약 2줄만 회수). 겹치면 worktree 를 만들기 전에 «기존 기능을 고칠까 / 새로 만들까» 를 묻는다. 조사해 둔 리서치 문서가 있으면 그 경로가 spec · plan 으로 바로 넘어간다
 2. 기능 전용 worktree · DB · 포트를 잡고
 3. Spec Kit: specify → clarify → plan → tasks → analyze → implement — 맥락이 이어지는 앞단(specify+clarify · tasks+analyze)은 한 judge 호출로 묶고, 구현(builder)과 검증(judge)은 나눈다
-4. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(vitest·pytest) / `na`(spec 에 미리 표시한 것만)
+4. spec 의 SC 마다 증명 — `screen`(캡처) / `test`(Vitest·pytest·Unity NUnit) / `na`(spec 에 미리 표시한 것만)
 5. 판정: SC 빠짐 · 수단 불일치 · 근거 없음이면 실패
 6. 보고서 `index.html` — 맨 위 SC 표, 아래 캡처
 7. «됐다» → `specs/INDEX.md` 한 줄 갱신 · 출시 전 검사(확장 파일 · 충돌) → 커밋 · push · PR (증명 · SC · 사람 확인을 본문에) → **증명 보고서를 PR 댓글로** (쉬운 말 요약 · SC 표 · 캡처 — 폰에서도 보임. 캡처는 같은 저장소 `vibe-proof` 브랜치), «머지해» → 머지
 
 **작은 수정** — «버튼 문구만 바꿔줘» 처럼 이미 있는 기능 하나 안에서 끝나는 수정(문구 · 값 · 제한 · 스타일, 새 화면 · 데이터 없음, 파일 3개 안팎)은 짧은 길: 확인 한 번(바뀌는 SC 전/후) → 고침 → 그 기능의 SC 전부 다시 증명 → PR `fix(NNN)`. 머지된 기능이면 `fix/NNN-<이름>` 브랜치, PR 이 열려 있으면 그 브랜치에서. 하다가 범위를 벗어나면 멈추고 전체 길로 바꿀지 묻는다.
+
+## Unity 증명
+
+Unity 프로젝트에서는 NUnit 테스트 결과 XML과 게임 화면 PNG를 성공 기준으로 묶어 기존 HTML 보고서에 표시한다. 테스트 이름에 `SC_001` 또는 `[Category("SC-001")]`을 붙이고, 캡처는 `SC-001-menu.png`처럼 저장한다. 실행별 입력 폴더, 명령, PlayMode 캡처 코드는 [Unity 사용법](templates/unity/README.md)에 있다.
 
 ## 공통 검사 (린트 · 전체 테스트)
 
@@ -163,6 +208,31 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 
 맥락이 이어지는 앞단은 한 에이전트 호출로 묶는다 — `1 specify + 2 clarify`, `3 plan → 관문 → 3-T tasks + 4 analyze` (`gates.plan` 을 끄면 `plan + tasks + analyze` 한 번).
 경계는 사람이 판단하는 곳(관문 · 질문)이고, **생성(`vibe-builder`)과 검증(`vibe-judge`)은 묶지 않는다**.
+구현은 반대로 **tasks 의 phase 마다 새 builder** 로 끊는다. 한 builder 가 전체를 들고 있으면 길어진 맥락을 매번 다시 읽는다.
+
+## 워커 (Herdr, 선택)
+
+Codex의 `vibe-setup`은 Unity가 감지되면 기능별 워커를 켤지 묻고, 새 프로젝트에는 켜기를 추천한다. 다시 설정할 때는 저장된 선택이 먼저 나온다. 설정 파일에서 직접 끄려면 `vibe.config.local.json`의 `workers.enabled`를 `false`로 설정한다. 이후 설정을 다시 실행해도 이 값은 유지된다. `workers.enabled`를 저장하지 않은 프로젝트는 워커가 꺼진 상태로 동작한다. Claude Code의 `/vibe-setup` 또는 Codex의 `$vibe-sdd-proof:vibe-setup`에서 켤 수 있다. Codex 워커는 현재 터미널에서 접속 가능한 Herdr 코어(`hc ls --json`)가 필요하다. 기본 `worktree` 모드는 원본 Git 저장소와 유효한 기준 커밋, `worktree.enabled: true`가 필요하다.
+
+워커는 쓰는 사람만 켠다. 프로젝트 루트에 개인 설정 `vibe.config.local.json`을 만들고 `workers`를 적는다. `/vibe-setup`도 이 파일에 저장한다.
+
+```json
+{
+  "workers": { "enabled": true }
+}
+```
+
+`worktree` 모드는 기능별 Git worktree에 같은 호스트의 워커를 열고 질문과 승인 요청을 전달한다. Codex에서 `"workers": { "enabled": true, "mode": "shared-unity" }`를 설정하면 현재 Unity 프로젝트에서 기능별 워커를 연다. Git 초기화 없이 쓰며, 읽기 전용 작업은 병행하고 파일 수정과 Unity 조작은 한 워커씩 진행한다. Claude Code 워커 모델은 `workers.model`(기본 `sonnet`), Codex 워커 모델은 `workers.codexModel`(생략하면 Codex CLI 기본값)로 지정한다. 역할별 모델은 `models`에서 설정한다. [워커 실행과 메시지 양식](skills/vibe-feature/workers.md)
+
+## 개인 설정
+
+`vibe.config.local.json`은 공유 `vibe.config.json` 위에 덮어 읽는 파일이다. git에 올리지 않으며, `.gitignore`에 직접 넣거나 `/vibe-setup`에 맡긴다. 파일이 없으면 공유 설정만 쓴다.
+
+- 적을 수 있는 칸은 `workers`와 `models`뿐이다. 검사, 증명, 관문, 경로까지 사람마다 다르면 같은 코드의 판정이 달라지므로 다른 칸은 오류로 막는다.
+- `models.host`가 공유 설정과 다르면 공유 쪽 역할별 모델은 쓰지 않는다. 호스트마다 모델 이름이 다르기 때문이다.
+- 새 worktree에는 이 파일이 복사되지 않는다. worktree에 파일이 없으면 원본 저장소의 같은 위치에서 읽는다.
+- 0.9부터 읽는다. 플러그인을 업데이트해도 프로젝트에 설치된 확장은 그대로이므로 `vibe-setup`을 다시 돌려 확장을 올린다. 옛 확장은 이 파일을 오류 없이 무시한다.
+- `node .specify/extensions/vibe/tools/workers.cjs`가 합쳐진 워커 설정과 읽은 개인 파일을 보여 준다.
 
 ## 교정을 규칙으로
 
@@ -181,7 +251,7 @@ worktree · 브랜치 · `bootstrap.cjs` · Spec Kit 없이, 지금 작업 폴�
 | 기능 문서(plan · tasks · quickstart)와 drive · 레시피에 절대경로를 쓰지 않는다 (커밋되면 내 PC 사용자 이름까지 공개됨) — vibe 도구는 `.specify/extensions/vibe/…` | check-paths.cjs · hook after_plan · after_tasks(scaffold) · self-test «문서에 절대경로» (002 재현: 전 5건 FAIL · 후 OK) |
 | vibe 확장은 main 에서만 설치 · 업데이트. 기능 브랜치가 확장 파일을 바꾸면 출시 전에 막는다 | ship-check.cjs · vibe-setup «main 에서만» · self-test «브랜치에서 확장 파일 바꿈» (002 재현: 확장 26개 · 충돌 14개 FAIL → main 맞춤 후 OK, PR MERGEABLE) |
 | PR 을 만들기 전에 base 와의 충돌을 먼저 찾는다 | ship-check.cjs (git merge-tree) · self-test «main 과 충돌» |
-| PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature «출시» 절의 형식 |
+| PR 본문은 증명 · SC · 사람이 확인한 것을 고정 형식으로 | 판단 — vibe-feature `ship.md` 의 형식 |
 | 리서치 직후 바로 만들 때 문서가 사라지지 않는다 — 끝에 커밋 · 푸시를 묻고, 안 올린 리서치는 bootstrap 이 새 worktree 로 옮긴다 | vibe-research «5. 원격에 올리기» · bootstrap.cjs carryResearch (재현: 푸시함 → 안 옮김 · 커밋 안 함/푸시 안 함 → 옮김) |
 | 린트 · 전체 테스트는 개발자가 관리하는 명령을 가리키기만 하고, 이번 변경이 새로 깨뜨린 것만 막는다 | run-checks.cjs (checks · base 비교 캐시) · run-proof 가 증명 전에 실행 · 보고서 · PR 댓글에 한 줄 (재현: 새 실패 ❌ exit 1 · base 에서도 실패 ⚠ 통과) |
 | 검사를 끄거나 약하게 만드는 변경은 개발자 확인 없이 출시하지 않는다 | ship-check.cjs «검사 약화» (설정 파일 · eslint-disable · @ts-ignore · noqa · .skip · .only) · `--allow-check-changes` · PR «개발자 리뷰 필요» 절 |
@@ -241,6 +311,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | 경로 | 내용 |
 |---|---|
 | `.claude-plugin/` · `.cursor-plugin/` | 플러그인 · 마켓플레이스 매니페스트 |
+| `hooks/` | Claude Code 자동 트리거 — `UserPromptSubmit` 이 말로 하는 기능 요청에 `vibe-feature` 안내를 덧붙인다 (vibe 프로젝트에서만). `hooks/user-prompt-submit.test.cjs` 는 `extension/scripts/self-test.cjs` 가 같이 돌린다 |
 | `skills/vibe-setup/` | 온보딩 |
 | `skills/vibe-doctor/` | 환경 점검 |
 | `skills/vibe-research/` | 조사 → `docs/research/` 문서 한 장 · 목차 (`INDEX.md`) |
@@ -266,7 +337,8 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | `extension/tools/run-proof.cjs` | 서버 재시작 · 준비 명령 · drive · 판정 한 번에 |
 | `extension/scripts/bootstrap.cjs` | 기능별 worktree · DB · 포트 · 서버 (next · launch · restart · status · doctor · cleanup) |
 | `extension/scripts/self-test.cjs` | 판정기 셀프 테스트 (브라우저 없이) |
-| `extension/lib/config.cjs` | `vibe.config.json` 로더 |
+| `extension/lib/config.cjs` | `vibe.config.json` 로더. `vibe.config.local.json`을 덮어 읽는다 |
+| `extension/tools/workers.cjs` | 개인 설정까지 합친 워커 설정 출력 |
 | `templates/` | `vibe.config.json` 기본값 · 라우팅 규칙 · `pull_request_template.md`(PR 기본 형식) |
 
 `/vibe-setup` 이 확장을 프로젝트의 `.specify/extensions/vibe/` 로 설치한다. 이후 도구는 거기서 부른다. 사용자 레포에는 그 확장 · `vibe.config.json` · 기능별 drive · 레시피가 남는다.
@@ -280,7 +352,7 @@ Spec Kit 이 사람에게 맡긴 지점에서만 멈춘다. 나머지는 묻지 
 | 수단 이상 | via 가 `screen` · `test` · `na` 가 아님 |
 | 구현 중 N/A | spec 에 `[N/A: …]` 가 없는데 na |
 | 캡처 없음 | screen 인데 `shots[]` PNG 가 결과 폴더에 없음 |
-| 테스트 못 찾음 · 실패 | test 인데 vitest/pytest JSON 리포트에 SC id 테스트가 없거나 실패 |
+| 테스트 못 찾음 · 실패 | Vitest·pytest JSON 또는 Unity NUnit XML에 해당 SC 테스트가 없거나 통과하지 않음 |
 | 미완 | TODO 가 남았거나 ok:false |
 | 화면 SC 를 test 로만 | 화면 SC 인데 screen check 0개 (`[화면 아님: 이유]` 없음) |
 
