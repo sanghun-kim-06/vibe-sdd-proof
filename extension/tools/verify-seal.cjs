@@ -44,6 +44,21 @@ function verify({ headRefOid, comments, specs, allow = DEFAULT_ALLOW, cwd }) {
   });
 }
 
+/** PR 을 읽어 확인한다 → { head(전체 SHA), results }. 읽지 못하면 던진다. `allow` 는 «a,b» 문자열. tools/gh.cjs 의 pr merge 도 쓴다. */
+function check({ pr, repo, specs, allow, cwd }) {
+  const r = ghSpawn(['pr', 'view', pr, ...(repo ? ['--repo', repo] : []), '--json', 'headRefOid,comments'], { cwd });
+  let data;
+  try {
+    data = JSON.parse(r.stdout || '');
+  } catch {
+    data = null;
+  }
+  if (!data || !data.headRefOid) throw new Error(`PR 읽기 실패 (gh): ${((r.stderr || r.stdout || String(r.error || '')).trim().split('\n').slice(-2).join(' ')) || 'gh 없음?'}`);
+  const list = allow ? allow.split(',').map((x) => x.trim()).filter(Boolean) : DEFAULT_ALLOW;
+  const results = verify({ headRefOid: data.headRefOid, comments: data.comments || [], specs, allow: list, cwd });
+  return { head: String(data.headRefOid).toLowerCase(), results };
+}
+
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : null;
@@ -56,18 +71,13 @@ function main() {
     process.exit(2);
   }
   const cfg = loadConfig();
-  const repo = arg('repo');
-  const r = ghSpawn(['pr', 'view', pr, ...(repo ? ['--repo', repo] : []), '--json', 'headRefOid,comments'], { cwd: cfg.root });
-  let data;
+  let results;
   try {
-    data = JSON.parse(r.stdout || '');
-  } catch {
-    console.error(`PR 읽기 실패 (gh): ${((r.stderr || r.stdout || String(r.error || '')).trim().split('\n').slice(-2).join(' ')) || 'gh 없음?'}`);
+    ({ results } = check({ pr, repo: arg('repo'), specs: arg('specs'), allow: arg('allow-paths'), cwd: cfg.root }));
+  } catch (e) {
+    console.error(e.message);
     process.exit(2);
   }
-  const allowArg = arg('allow-paths');
-  const allow = allowArg ? allowArg.split(',').map((x) => x.trim()).filter(Boolean) : DEFAULT_ALLOW;
-  const results = verify({ headRefOid: data.headRefOid, comments: data.comments || [], specs: arg('specs'), allow, cwd: cfg.root });
   const ok = results.every((x) => x.ok);
   if (process.argv.includes('--json')) console.log(JSON.stringify({ ok, features: results }, null, 2));
   else for (const x of results) console.log(x.ok ? `SEAL OK ${x.specs} — ${x.reason}` : `SEAL FAIL ${x.specs || '-'} ${x.code} — ${x.reason}`);
@@ -76,4 +86,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { verify, markersFrom, pathAllowed };
+module.exports = { verify, check, markersFrom, pathAllowed };

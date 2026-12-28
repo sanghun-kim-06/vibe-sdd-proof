@@ -11,8 +11,9 @@
 //   지금 실패 + base 에선 통과   → «새 실패» — 막음
 //   base 가 환경 탓(명령 · 모듈 없음, 시간 초과)으로 실패 → 비교 불가 → «새 실패» 로 친다 (캐시 안 함)
 //   report 가 양쪽에 있으면 base 에 없던 실패 테스트가 하나라도 있으면 «새 실패»
-// base 결과는 base 커밋마다 한 번만 돌리고 stateDir 에 남겨 다시 쓴다.
+// base 결과는 base 커밋 · 검사 설정 · worktree.setup 마다 한 번만 돌리고 stateDir 에 남겨 다시 쓴다.
 // exit 0 = 새 실패 없음, 1 = 새 실패 있음, 2 = 사용법 · 설정 오류
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -116,7 +117,8 @@ function baseline(cfg, checks, opt = {}) {
   git(['fetch', '-q', base.split('/')[0]], cfg.mainRoot);
   const sha = git(['rev-parse', base], cfg.mainRoot);
   if (!sha) return { error: `base 를 찾을 수 없다: ${base}` };
-  const key = Buffer.from(JSON.stringify(checks.map((c) => [c.name, c.run, c.cwd || '', c.report || '']))).toString('base64').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+  const keyInput = [checks.map((c) => [c.name, c.run, c.cwd || '', c.report || '', c.timeoutSec || '']), cfg.worktree.setup || ''];
+  const key = crypto.createHash('sha256').update(JSON.stringify(keyInput)).digest('hex').slice(0, 16);
   const cacheFile = path.join(cfg.stateDir, `checks-baseline-${sha.slice(0, 12)}-${key}.json`);
   if (fs.existsSync(cacheFile)) return { sha, cached: true, results: JSON.parse(fs.readFileSync(cacheFile, 'utf8')) };
 
