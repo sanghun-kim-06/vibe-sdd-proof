@@ -55,7 +55,7 @@ async function setup(t, routes = {}, { login = true, version } = {}) {
   return { base: `http://${host}`, calls, run, git, dir, env };
 }
 
-const pr = (over = {}) => ({ number: 7, state: 'open', merged: false, mergeable: true, title: 't', body: 'b', head: { ref: 'feat/x', sha: 'abc1234', repo: { full_name: 'team/app' } }, ...over });
+const pr = (over = {}) => ({ number: 7, state: 'open', merged: false, mergeable: true, title: 't', body: 'b', base: { ref: 'main' }, head: { ref: 'feat/x', sha: 'abc1234', repo: { full_name: 'team/app' } }, ...over });
 const LIST = 'GET /repos/team/app/pulls';
 const ONE = 'GET /repos/team/app/pulls/7';
 const paged = (all) => ({ page }) => [200, all.slice((page - 1) * 50, page * 50)];
@@ -78,6 +78,34 @@ test('PR 을 만들고 주소를 준다', async (t) => {
   const c = s.calls.at(-1);
   assert.deepStrictEqual(c.body, { base: 'main', head: 'feat/x', title: '제목 "하나"', body: '본문\n' });
   assert.strictEqual(c.auth, `Basic ${Buffer.from(`me:${PASS}`).toString('base64')}`);
+});
+
+const CREATE = ['pr', 'create', '--base', 'origin/main', '--head', 'feat/x', '--title', 't', '--body-file', 'body.md'];
+const POST = 'POST /repos/team/app/pulls';
+const conflict = () => [409, { message: 'pull request already exists for these targets' }];
+const otherBase = pr({ number: 8, base: { ref: 'dev' } });
+const fork = pr({ number: 9, head: { ref: 'feat/x', sha: 'f', repo: { full_name: 'fork/app' } } });
+
+test('PR 이 이미 있으면(409) 그 주소를 준다 — 둘째 쪽까지', async (t) => {
+  const others = Array.from({ length: 50 }, (_, i) => (i % 2 ? otherBase : fork));
+  const s = await setup(t, { [POST]: conflict, [LIST]: paged([...others, pr({ head: { ref: 'feat/x', sha: 'a', repo: { full_name: 'Team/App' } } })]) });
+  const r = await s.run(CREATE);
+  assert.deepStrictEqual([r.status, r.out, r.err], [0, `${s.base}/team/app/pulls/7`, '이미 있는 PR 이다. 제목과 본문은 바꾸지 않았다']);
+});
+
+test('409 인데 base 가 다르거나 포크의 PR 뿐이면 409 오류', async (t) => {
+  const s = await setup(t, { [POST]: conflict, [LIST]: paged([otherBase, fork]) });
+  const r = await s.run(CREATE);
+  assert.deepStrictEqual([r.status, r.out], [1, '']);
+  assert.match(r.err, /POST .*\(409\): pull request already exists/);
+});
+
+test('409 가 아닌 오류는 목록을 조회하지 않고 실패한다', async (t) => {
+  const s = await setup(t, { [POST]: () => [422, { message: 'x' }], [LIST]: paged([pr()]) });
+  const r = await s.run(CREATE);
+  assert.deepStrictEqual([r.status, r.out], [1, '']);
+  assert.match(r.err, /\(422\)/);
+  assert.ok(!s.calls.some((c) => c.method === 'GET' && c.url.startsWith('/repos/')));
 });
 
 test('지금 브랜치의 PR 을 찾는다 — 포크의 같은 이름과 둘째 쪽까지', async (t) => {

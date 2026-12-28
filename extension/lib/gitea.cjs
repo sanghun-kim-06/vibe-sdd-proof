@@ -111,12 +111,17 @@ async function pages(api, url) {
   }
 }
 
+// 같은 저장소의 그 브랜치에서 올린 열린 PR (포크의 같은 이름은 뺀다)
+async function openOnBranch(api, repo, branch) {
+  return (await pages(api, `/repos/${repo}/pulls?state=open`))
+    .filter((p) => p.head.ref === branch && p.head.repo && p.head.repo.full_name.toLowerCase() === repo.toLowerCase());
+}
+
 async function findPr(api, repo, ref) {
   if (/^\d+$/.test(ref || '')) return api('GET', `/repos/${repo}/pulls/${ref}`);
   const branch = ref || spawnSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).stdout.trim();
   if (!branch) throw new Fail('지금 브랜치를 알 수 없다 — PR 번호를 준다');
-  const hit = (await pages(api, `/repos/${repo}/pulls?state=open`))
-    .filter((p) => p.head.ref === branch && p.head.repo && p.head.repo.full_name.toLowerCase() === repo.toLowerCase());
+  const hit = await openOnBranch(api, repo, branch);
   if (!hit.length) throw new Fail(`no pull requests found for branch "${branch}"`);
   if (hit.length > 1) throw new Fail(`브랜치 ${branch} 의 열린 PR 이 여러 개다: ${hit.map((p) => `#${p.number}`).join(', ')} — 번호를 준다`);
   return hit[0];
@@ -160,9 +165,18 @@ async function run(o, remote) {
   }
   if (o.name === 'pr create') {
     for (const k of ['--base', '--head', '--title', '--body-file']) if (!o[k]) throw new Fail(`${k} 가 필요하다`);
-    const pr = await api('POST', `/repos/${repo}/pulls`, {
-      base: o['--base'].replace(/^origin\//, ''), head: o['--head'], title: o['--title'], body: fs.readFileSync(o['--body-file'], 'utf8'),
-    });
+    const base = o['--base'].replace(/^origin\//, '');
+    let pr;
+    try {
+      pr = await api('POST', `/repos/${repo}/pulls`, { base, head: o['--head'], title: o['--title'], body: fs.readFileSync(o['--body-file'], 'utf8') });
+    } catch (e) {
+      // 응답이 끊긴 뒤 다시 부른 것: 이미 만들어진 PR 의 주소를 준다
+      if (e.status !== 409) throw e;
+      const hit = (await openOnBranch(api, repo, o['--head'])).filter((p) => p.base.ref === base);
+      if (hit.length !== 1) throw e;
+      [pr] = hit;
+      console.error('이미 있는 PR 이다. 제목과 본문은 바꾸지 않았다');
+    }
     return out(urlOf(pr.number));
   }
 
