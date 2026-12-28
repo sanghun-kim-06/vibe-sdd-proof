@@ -27,7 +27,7 @@ function setup(t) {
   const repo = path.join(tmp, 'repo');
   const git = (...a) => execFileSync('git', a, { cwd: repo, env, encoding: 'utf8', stdio: 'pipe' });
   const put = (rel, text) => { const p = path.join(repo, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); };
-  const config = (checks, worktreeSetup = '') => put('vibe.config.json', JSON.stringify({ checks, worktree: { base: 'main', setup: worktreeSetup } }));
+  const config = (checks, worktreeSetup = '') => put('vibe.config.json', JSON.stringify({ stateDir: path.join(tmp, 'state'), checks, worktree: { base: 'main', setup: worktreeSetup } }));
   fs.mkdirSync(repo);
   git('init', '-q', '-b', 'main');
   put('check.cjs', CHECK);
