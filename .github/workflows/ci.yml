@@ -38,6 +38,9 @@ jobs:
       - name: 검증 장치 잠그기 테스트
         run: node --test extension/scripts/lock.test.cjs
 
+      - name: base 비교 캐시 테스트
+        run: node --test extension/scripts/run-checks.test.cjs
+
       - name: Gitea 연결 테스트
         run: node --test extension/scripts/gitea.test.cjs
 
