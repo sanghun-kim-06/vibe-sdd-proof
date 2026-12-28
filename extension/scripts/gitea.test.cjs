@@ -52,7 +52,7 @@ async function setup(t, routes = {}, { login = true, version } = {}) {
       resolve({ status, out: out.trim(), err: err.trim() });
     });
   });
-  return { base: `http://${host}`, calls, run, git };
+  return { base: `http://${host}`, calls, run, git, dir, env };
 }
 
 const pr = (over = {}) => ({ number: 7, state: 'open', merged: false, mergeable: true, title: 't', body: 'b', head: { ref: 'feat/x', sha: 'abc1234', repo: { full_name: 'team/app' } }, ...over });
@@ -100,16 +100,121 @@ test('충돌 검사가 끝날 때까지 기다린다', async (t) => {
   assert.strictEqual(JSON.parse((await s.run(['pr', 'view', '7', '--json', 'mergeable'])).out).mergeable, 'MERGEABLE');
 });
 
-test('머지는 보고 있던 커밋을 함께 보내고, 규칙에 막히면 실패한다', async (t) => {
+// 증명한 커밋 → 그 뒤에 바꾼 파일. 머지 전 확인이 git 으로 비교하므로 진짜 커밋을 만든다
+function commit(git, dir, file) {
+  fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+  fs.appendFileSync(path.join(dir, file), 'x\n');
+  git('add', '--', file);
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=none', 'commit', '-qm', file);
+  return git('rev-parse', 'HEAD').stdout.trim();
+}
+const proof = (sha) => [{ id: 1, body: `<!-- vibe-proof:001-a head=${sha} -->` }];
+const headPr = (sha) => pr({ head: { ref: 'feat/x', sha, repo: { full_name: 'team/app' } } });
+const posts = (s) => s.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/merge'));
+
+async function mergeSetup(t, { after, marker = true, heads, merge = () => [200] } = {}) {
+  const state = {};
+  let reads = 0;
+  const s = await setup(t, {
+    [ONE]: () => [200, headPr(heads ? heads(state, (reads += 1)) : state.head)],
+    'GET /repos/team/app/issues/7/comments': () => [200, marker ? proof(state.sealed) : [{ id: 1, body: '표식 없음' }]],
+    'POST /repos/team/app/pulls/7/merge': merge,
+  });
+  state.sealed = commit(s.git, s.dir, 'src.txt');
+  state.head = after ? commit(s.git, s.dir, after) : state.sealed;
+  return { ...s, state };
+}
+
+test('머지는 증명한 커밋을 함께 보내고, 규칙에 막히면 실패한다', async (t) => {
   let blocked = false;
-  const s = await setup(t, { [ONE]: pr(), 'POST /repos/team/app/pulls/7/merge': () => (blocked ? [405, { message: 'Does not have enough approvals' }] : [200]) });
+  const s = await mergeSetup(t, { merge: () => (blocked ? [405, { message: 'Does not have enough approvals' }] : [200]) });
   const ok = await s.run(['pr', 'merge', '7', '--squash']);
   assert.strictEqual(ok.status, 0, ok.err);
-  assert.deepStrictEqual(s.calls.at(-1).body, { do: 'squash', head_commit_id: 'abc1234', delete_branch_after_merge: false });
+  assert.deepStrictEqual(posts(s).at(-1).body, { do: 'squash', head_commit_id: s.state.sealed, delete_branch_after_merge: false });
   blocked = true;
   const no = await s.run(['pr', 'merge', '7']);
   assert.strictEqual(no.status, 1);
   assert.match(no.err, /enough approvals/);
+});
+
+test('증명 뒤 코드가 바뀌면 머지하지 않는다', async (t) => {
+  const s = await mergeSetup(t, { after: 'src.txt' });
+  const r = await s.run(['pr', 'merge', '7']);
+  assert.strictEqual(r.status, 1, r.err);
+  assert.match(r.err, /STALE_HEAD/);
+  assert.strictEqual(posts(s).length, 0);
+});
+
+test('증명 뒤 specs/INDEX.md 만 바뀌면 지금 head 로 머지한다', async (t) => {
+  const s = await mergeSetup(t, { after: 'specs/INDEX.md' });
+  const r = await s.run(['pr', 'merge', '7', `--match-head-commit=${'0'.repeat(40)}`]);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.err, /--match-head-commit/);
+  assert.strictEqual(posts(s).length, 0);
+  const ok = await s.run(['pr', 'merge', '7', '--match-head-commit', s.state.head]);
+  assert.strictEqual(ok.status, 0, ok.err);
+  assert.strictEqual(posts(s).at(-1).body.head_commit_id, s.state.head);
+});
+
+test('증명 표식이 없으면 머지하지 않는다', async (t) => {
+  const s = await mergeSetup(t, { marker: false });
+  const r = await s.run(['pr', 'merge', '7']);
+  assert.strictEqual(r.status, 1, r.err);
+  assert.match(r.err, /NO_MARKER/);
+  assert.strictEqual(posts(s).length, 0);
+});
+
+test('확인한 뒤 head 가 바뀌면 머지하지 않는다', async (t) => {
+  const s = await mergeSetup(t, { heads: (state, n) => (n === 1 ? state.head : 'f'.repeat(40)) });
+  const r = await s.run(['pr', 'merge', '7']);
+  assert.strictEqual(r.status, 1, r.out);
+  assert.match(r.err, /확인한 커밋과 다르다/);
+  assert.strictEqual(posts(s).length, 0);
+});
+
+test('번호가 없거나 --auto 면 거부하고, PR 을 못 읽으면 2', async (t) => {
+  const s = await mergeSetup(t);
+  for (const args of [[], ['feat/x'], ['--merge'], ['7', '--auto'], ['7', '--auto=true'], ['-t', '7']]) {
+    const r = await s.run(['pr', 'merge', ...args]);
+    assert.strictEqual(r.status, 1, `${args} ${r.err}`);
+    assert.match(r.err, /머지하지 않았다/);
+  }
+  assert.strictEqual((await s.run(['pr', 'merge', '8'])).status, 2);
+  assert.strictEqual(posts(s).length, 0);
+});
+
+test('GitHub 은 확인한 SHA 를 붙여 gh 에 넘기고, 막히면 gh pr merge 를 부르지 않는다', async (t) => {
+  const s = await setup(t);
+  const sealed = commit(s.git, s.dir, 'src.txt');
+  const log = path.join(s.dir, 'gh.log');
+  const view = path.join(s.dir, 'view.json');
+  const fake = path.join(s.dir, 'fake-gh.cjs');
+  fs.writeFileSync(fake, `const fs = require('fs');
+const a = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(a) + '\\n');
+if (a[1] === 'view') process.stdout.write(fs.readFileSync(${JSON.stringify(view)}, 'utf8'));
+`);
+  s.env.VIBE_GH_JS = fake;
+  const ran = () => fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const see = (head) => fs.writeFileSync(view, JSON.stringify({ headRefOid: head, comments: proof(sealed) }));
+
+  see(sealed);
+  const ok = await s.run(['pr', 'merge', '7', '--squash', '-Ro/n', '--allow-paths', 'docs/']);
+  assert.strictEqual(ok.status, 0, ok.err);
+  assert.deepStrictEqual(ran(), [
+    ['pr', 'view', '7', '--repo', 'o/n', '--json', 'headRefOid,comments'],
+    ['pr', 'merge', '--match-head-commit', sealed, '7', '--squash', '-Ro/n'],
+  ]);
+
+  fs.rmSync(log);
+  see(commit(s.git, s.dir, 'src.txt'));
+  assert.strictEqual((await s.run(['pr', 'merge', '7'])).status, 1);
+  assert.deepStrictEqual(ran().map((a) => a[1]), ['view']);
+
+  // 다른 명령은 그대로 넘긴다
+  fs.rmSync(log);
+  await s.run(['pr', 'checks', '7', '--auto']);
+  assert.deepStrictEqual(ran(), [['pr', 'checks', '7', '--auto']]);
 });
 
 test('라벨은 있을 때만 붙인다', async (t) => {
@@ -121,8 +226,9 @@ test('라벨은 있을 때만 붙인다', async (t) => {
 
 test('모르는 명령과 옵션은 오류', async (t) => {
   const s = await setup(t);
-  for (const args of [['pr', 'merge', '7', '--admin'], ['pr', 'close', '7'], ['api', 'user']]) {
-    const r = await s.run(args);
+  const GITEA = path.join(__dirname, '..', 'lib', 'gitea.cjs'); // pr merge 는 gh.cjs 의 증명 확인을 거치지 않고 옵션 읽기만 본다
+  for (const [args, tool] of [[['pr', 'merge', '7', '--admin'], GITEA], [['pr', 'close', '7']], [['api', 'user']]]) {
+    const r = await s.run(args, tool);
     assert.strictEqual(r.status, 1);
     assert.match(r.err, /지원하지 않는다/);
   }

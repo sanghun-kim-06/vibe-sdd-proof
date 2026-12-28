@@ -3,6 +3,7 @@
 //
 //   auth status · repo view · pr create · pr view · pr comment · pr checks · pr edit --add-label · pr merge
 //   vibe-raw-base  캡처 이미지 주소의 앞부분 (gh 에는 없는 명령)
+//   pr merge --match-head-commit <SHA> 는 지금 head 가 그 값일 때만 합친다 (tools/gh.cjs 가 붙인다)
 //
 // 로그인은 git 에 저장된 것을 쓴다 (git credential fill). 토큰이나 비밀번호를 출력하지 않는다.
 // 모르는 명령 · 옵션은 조용히 넘기지 않고 오류로 끝낸다.
@@ -13,7 +14,7 @@ const { originUrl, parseRemote } = require('./gh.cjs');
 
 const TIMEOUT = 20000;
 const PAGE = 50;
-const VALUE = new Set(['--json', '--jq', '--repo', '--base', '--head', '--title', '--body-file', '--add-label']);
+const VALUE = new Set(['--json', '--jq', '--repo', '--base', '--head', '--title', '--body-file', '--add-label', '--match-head-commit']);
 const FLAG = new Set(['--merge', '--squash', '--rebase', '--delete-branch']);
 const ALLOWED = {
   'auth status': [],
@@ -23,7 +24,7 @@ const ALLOWED = {
   'pr comment': ['--body-file', '--repo'],
   'pr checks': ['--json', '--repo'],
   'pr edit': ['--add-label', '--repo'],
-  'pr merge': ['--merge', '--squash', '--rebase', '--delete-branch', '--repo'],
+  'pr merge': ['--merge', '--squash', '--rebase', '--delete-branch', '--repo', '--match-head-commit'],
   'vibe-raw-base': [],
 };
 
@@ -202,13 +203,15 @@ async function run(o, remote) {
     await api('POST', `/repos/${repo}/issues/${pr.number}/labels`, { labels: [hit.id] });
     return out(urlOf(pr.number));
   }
-  // pr merge — 보고 있던 커밋이 그대로일 때만 합친다. 머지 규칙을 건너뛰는 옵션은 두지 않는다.
+  // pr merge — --match-head-commit 을 받으면 그 커밋일 때만, 없으면 방금 읽은 head 가 그대로일 때만 합친다. 머지 규칙을 건너뛰는 옵션은 두지 않는다.
   const how = ['--merge', '--squash', '--rebase'].filter((k) => o[k]);
   if (how.length > 1) throw new Fail('--merge, --squash, --rebase 중 하나만 준다');
   pr = await settled(api, repo, pr);
   if (pr.merged) throw new Fail(`#${pr.number} 는 이미 합쳐졌다`);
+  const want = o['--match-head-commit'];
+  if (want !== undefined && want.toLowerCase() !== pr.head.sha.toLowerCase()) throw new Fail(`#${pr.number} 의 head 가 확인한 커밋과 다르다 (확인 ${want.slice(0, 7)}, 지금 ${pr.head.sha.slice(0, 7)}). 머지하지 않았다`);
   await api('POST', `/repos/${repo}/pulls/${pr.number}/merge`, {
-    do: (how[0] || '--merge').slice(2), head_commit_id: pr.head.sha, delete_branch_after_merge: Boolean(o['--delete-branch']),
+    do: (how[0] || '--merge').slice(2), head_commit_id: want === undefined ? pr.head.sha : want, delete_branch_after_merge: Boolean(o['--delete-branch']),
   });
   return out(`합쳤다: ${urlOf(pr.number)}`);
 }

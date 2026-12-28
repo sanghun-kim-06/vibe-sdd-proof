@@ -199,7 +199,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 | 3-T–4 | judgment → 너 | 한 번의 호출로 Spec Kit tasks → analyze. tasks hook 이 drive 뼈대와 증거 phase 를 넣는다. analyze 는 읽기만 — 고칠 것이 있으면 고칠지 묻는다. judge 가 스스로 메우지 않는다 |
 | 5 implement | build | 체크리스트 미완이면 먼저 묻는다. Spec Kit implement 를 **phase 하나씩, 매번 새 builder 로** (증거 phase 의 drive TODO 포함). 넘길 때 맡은 phase 의 task 번호와 «마지막 phase 인지» 를 적는다. 마지막 phase 끝에 hook 이 판정 — `JUDGE FAIL` 이면 같은 builder 가 고치고 hook 판정 다시. 같은 실패 2회면 멈춤 → 교정 순간 |
 | 6 보고 | judgment → 너 | judge 에 보고서 SC 표 의미 검토 + `specs/INDEX.md` 에 넣을 한 줄. 어긋남이 있으면 보여 주고 고칠지 묻는다 → 교정 순간 |
-| 7 ship | run → 너 | «됐다» → `specs/INDEX.md` 갱신 → `ship.md` 순서. «머지해» → `node X/tools/gh.cjs pr merge <번호> --merge` (저장소 규칙에 막히면 이유를 그대로 알리고 멈춘다). 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
+| 7 ship | run → 너 | «됐다» → `specs/INDEX.md` 갱신 → `ship.md` 순서. «머지해» → `node X/tools/gh.cjs pr merge <번호> --merge` (저장소 규칙에 막히면 이유를 그대로 알리고 멈춘다. 증명 뒤 코드가 바뀌었다고 막히면 머지하지 않고 알린 뒤 증명부터 다시 한다. `gh` 를 직접 불러 피해 가지 않는다). 머지 뒤 `bootstrap.cjs cleanup` · worktree 정리 제안 |
 
 ## 사람에게 보이는 글 문체
 
