@@ -16,7 +16,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 에이전트에게 넘기는 명령 · 문서에 적게 하는 명령은 **프로젝트 기준 경로만** — vibe 도구는 `X/…`, 판정은 `/speckit.vibe.proof`. 플러그인 설치 경로 · 내 PC 절대경로를 넘기지 않는다 (plan · tasks 뒤 hook 이 잡는다).
 - 증명(SC 형식 확인 · drive 뼈대 · 판정 · 보고서)은 **Spec Kit hook 이 자동으로** 한다: specify/clarify 뒤 `speckit.vibe.check-spec`, tasks 뒤 `speckit.vibe.scaffold`, implement 뒤 `speckit.vibe.proof`. 너는 hook 결과를 읽기만 한다.
 - **호스트 파일.** 시작할 때 지금 호스트의 파일 하나만 읽는다 — Codex는 `hosts/codex.md`, Claude Code · Cursor는 `hosts/claude-code-cursor.md`. 역할 호출 방법 · Spec Kit 스킬 위치 · 프로젝트 지침 파일이 여기 있다.
-- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `workers.enabled`(`node X/tools/workers.cjs` 로 확인)가 `true`인 원본 Git 저장소의 Claude Code·Codex 또는 공유 Unity 모드의 Codex → `workers.md` (`workers.mode` 가 `session` 이면 → `session.md`). `X/tools/workers.cjs` 가 없으면 프로젝트에 설치된 확장이 0.9 보다 옛 버전이라 개인 설정을 읽지 못한다. 이때 원본 저장소의 프로젝트 루트에 `vibe.config.local.json` 이 있으면, 개인 설정이 적용되지 않으니 `vibe-setup` 을 다시 돌려 확장을 올려야 한다고 사용자에게 먼저 알린다. 없으면 `vibe.config.json` 의 값을 쓴다.
+- **그때만 읽는 파일** (이 스킬 폴더 기준): 헌법이 비었을 때(0-G)와 «헌법 고치자» → `P/skills/vibe-setup/constitution.md` · «됐다»(7 ship) → `ship.md` · 교정 순간 → `correct.md` · `[PM 전달]` 을 받았거나 네가 PM 이면 → `relay.md` · `workers.enabled`(`node X/tools/workers.cjs` 로 확인)가 `true`인 원본 Git 저장소의 Claude Code·Codex 또는 공유 Unity 모드의 Codex → `workers.md` (`workers.mode` 가 `session` 이면 → `session.md`). `X/tools/workers.cjs` 가 없으면 프로젝트에 설치된 확장이 0.9 보다 옛 버전이라 개인 설정을 읽지 못한다. 이때 원본 저장소의 프로젝트 루트에 `vibe.config.local.json` 이 있으면, 개인 설정이 적용되지 않으니 `vibe-setup` 을 다시 돌려 확장을 올려야 한다고 사용자에게 먼저 알린다. 없으면 `vibe.config.json` 의 값을 쓴다.
 - **자동 트리거.** Claude Code 플러그인에는 `hooks/hooks.json` 과 `hooks/user-prompt-submit.cjs` 가 들어 있다. 프로젝트에 `vibe.config.json` 이나 `.specify/` 가 있으면, 말로 하는 요청마다 «이 프로젝트는 기능 요청을 이 스킬의 흐름으로 처리한다» 는 안내 한 단락이 프롬프트에 붙는다(`/` 명령 · 짧은 확인 답은 그대로 통과). 이 스킬을 부를지는 그래도 네가 판단한다.
 
 ## 진행 규칙
@@ -35,6 +35,7 @@ Spec Kit 명령 이름(`/speckit-…`)을 사용자에게 시키지 않는다.
 - 질문은 현재 호스트의 질문 도구로 선택지와 추천을 보낸다. 도구가 없으면 채팅으로 묻고 답을 기다린다. 전문 용어 대신 사용자가 화면에서 보게 될 말로.
 - 헌법(프로젝트 원칙)이 비어 있으면 기능 하나에 **한 번만** 묻는다 (`P/skills/vibe-setup/constitution.md` «기능 흐름에서»). 거절 · 침묵이면 이번 기능은 그대로 진행하고 다시 묻지 않는다.
 - 관문은 명시적 승인으로만 통과. 침묵 · 다른 이야기 · 에이전트 요약은 승인이 아니다.
+- **사용자가 PM 창에서 한 말은 이 창에서 한 말과 똑같이 친다.** `[PM 전달]` 로 시작하는 글을 받으면 `relay.md` 대로 원문을 확인한다. 원문이 확인되면 승인도 그대로 통한다.
 - **맥락이 이어지는 단계는 한 judge 호출로 묶는다** (아래 «단계 묶음»). 관문 · 생성/검증 경계는 넘지 않는다.
 - 커밋 · 푸시 · PR · 머지는 사용자가 말할 때만.
 
@@ -155,7 +156,7 @@ SC 를 어떻게 증명할지: SC / 화면 캡처 · 테스트 · 면제 / 어�
 
 구현하는 쪽이 채점 기준을 바꿔 통과하지 못하게 `run-proof` 와 `ship-check` 가 검사 설정 · 승인된 스펙(SC · FR) · 기존 테스트의 기대값을 기준과 비교한다. **`lock.cjs approve` 는 너(메인 채팅)만, 사용자가 명시적으로 승인한 직후에만** 부른다. 역할 에이전트에게 맡기지 않는다. 커밋 전에 기록한다.
 
-1. **spec 관문에서 «승인» 을 받으면** (말을 바꾼 것까지 반영한 뒤) `node X/tools/lock.cjs approve --specs <NNN-dir> --gate spec`. 작은 수정도 수정 관문(T1-G) 승인 뒤에 똑같이 한다. 이 기록이 없으면 새 스펙은 증명되지 않는다.
+1. **spec 관문에서 «승인» 을 받으면** (말을 바꾼 것까지 반영한 뒤) `node X/tools/lock.cjs approve --specs <NNN-dir> --gate spec`. 작은 수정도 수정 관문(T1-G) 승인 뒤에 똑같이 한다. 이 기록이 없으면 새 스펙은 증명되지 않는다. PM 창에서 받은 승인이면 `--from <PM 세션 id>` 를 붙인다 (`relay.md`).
 2. 승인 뒤 스펙이 바뀌어 `JUDGE FAIL` 이 나면 전후를 보이고 다시 승인받아 1 을 한 번 더 한다. 승인하지 않으면 스펙을 되돌린다.
 3. 검사 설정 · 기존 테스트 · 잠근 파일이 바뀌었으면 도구가 찍은 전후로 묻는다:
 
